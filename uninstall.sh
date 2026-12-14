@@ -1,6 +1,6 @@
 #!/bin/bash
 # Removes what install.sh set up, as root:
-#   curl -fsSL https://github.com/carterhudson/nzbcast-jellyfin/releases/latest/download/uninstall.sh | sudo bash
+#   curl -fsSL https://github.com/carterhudson/nzbcast-swiftfin/releases/latest/download/uninstall.sh | sudo bash
 # Settings (with the keys and passwords), watch progress and My List stay unless --purge is given:
 #   curl -fsSL .../uninstall.sh | sudo bash -s -- --purge
 # Packages and the host name stay: other software may use them.

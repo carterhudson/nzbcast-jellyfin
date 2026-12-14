@@ -1,4 +1,4 @@
-rootProject.name = "nzbcast-jellyfin"
+rootProject.name = "nzbcast-swiftfin"
 
 pluginManagement {
     repositories {

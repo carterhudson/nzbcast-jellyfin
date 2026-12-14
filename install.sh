@@ -1,6 +1,6 @@
 #!/bin/bash
 # Installs the NzbCast server, with Jellyfin's API for Swiftfin, on an Ubuntu machine, or updates it to the latest release. Run as root:
-#   curl -fsSL https://github.com/carterhudson/nzbcast-jellyfin/releases/latest/download/install.sh | sudo bash
+#   curl -fsSL https://github.com/carterhudson/nzbcast-swiftfin/releases/latest/download/install.sh | sudo bash
 # The server runs as a system service, set up at http://nzbcast.local/settings. --server-only, from when this script
 # could also set up a TV box, is still accepted and changes nothing. Settings, watch progress and My List are kept.
 # Environment:
@@ -9,7 +9,7 @@
 #   NZBCAST_DOWNLOAD   where the release archives are; overrides NZBCAST_VERSION (for testing a build)
 set -euo pipefail
 
-REPO=https://github.com/carterhudson/nzbcast-jellyfin
+REPO=https://github.com/carterhudson/nzbcast-swiftfin
 SERVER_HOME=/opt/nzbcast
 
 # Everything runs from main, after bash has read the whole script: under `curl | bash`, commands that read standard
