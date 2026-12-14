@@ -1,0 +1,126 @@
+package nzbcast.jellyfin
+
+import nzbcast.api.NzbCore
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
+import io.ktor.server.routing.post
+import nzbcast.api.Outcome
+import nzbcast.shared.MediaType
+import nzbcast.shared.PlayTarget
+import nzbcast.shared.SeriesWatchedChange
+import nzbcast.shared.WatchedChange
+
+/**
+ * The viewer's marks, shared with the TV. A favorite is My List. Played marks a movie, episode, season or whole show
+ * watched, as the TV's own buttons do, and unmarking clears it. Removing from Resume hides from Continue watching.
+ */
+internal fun Route.userDataRoutes(core: NzbCore) {
+    /** The show or movie [ref] belongs to; null for a view. */
+    fun titleOf(ref: ItemRef): Pair<MediaType, Int>? = when (ref) {
+        is ItemRef.Movie -> MediaType.MOVIE to ref.tmdbId
+        is ItemRef.Series -> MediaType.SHOW to ref.tmdbId
+        is ItemRef.Season -> MediaType.SHOW to ref.tmdbId
+        is ItemRef.Episode -> MediaType.SHOW to ref.tmdbId
+        else -> null
+    }
+
+    /** False when TMDB cannot be reached for the title. Only shows and movies can be favorites. */
+    suspend fun setFavorite(
+        ref: ItemRef,
+        favorite: Boolean,
+    ): Boolean {
+        if (ref !is ItemRef.Series && ref !is ItemRef.Movie) return true
+        val [type, tmdbId] = titleOf(ref) ?: return true
+        if (!favorite) {
+            core.removeFromMyList(
+                type = type,
+                tmdbId = tmdbId,
+            )
+            return true
+        }
+        val title = (core.detail(type = type, tmdbId = tmdbId) as? Outcome.Ok)?.value ?: return false
+        core.addToMyList(title.summary)
+        return true
+    }
+
+    /** False when TMDB cannot be reached for the title. */
+    suspend fun setPlayed(
+        ref: ItemRef,
+        played: Boolean,
+    ): Boolean {
+        val [type, tmdbId] = titleOf(ref) ?: return true
+        val title = (core.detail(type = type, tmdbId = tmdbId) as? Outcome.Ok)?.value?.summary ?: return false
+        if (ref is ItemRef.Series || ref is ItemRef.Season) {
+            val change = SeriesWatchedChange(
+                title = title,
+                season = (ref as? ItemRef.Season)?.season,
+                watched = played,
+            )
+            return core.setSeriesWatched(change) is Outcome.Ok
+        }
+        val target = when (ref) {
+            is ItemRef.Episode -> PlayTarget.Episode(
+                tmdbId = ref.tmdbId,
+                season = ref.season,
+                episode = ref.episode,
+            )
+            else -> PlayTarget.Movie(tmdbId)
+        }
+        core.setWatched(
+            WatchedChange(
+                title = title,
+                target = target,
+                watched = played,
+            ),
+        )
+        return true
+    }
+
+    suspend fun ApplicationCall.respondMarks(
+        favorite: Boolean? = null,
+        played: Boolean? = null,
+        change: suspend (ItemRef) -> Boolean,
+    ) {
+        val itemId = parameters["itemId"].orEmpty()
+        val ref = itemRef(itemId) ?: return respond(HttpStatusCode.NotFound)
+        if (!change(ref)) return respond(HttpStatusCode.ServiceUnavailable)
+        respondJellyfin(
+            UserItemDataDto(
+                key = itemId,
+                played = played ?: false,
+                isFavorite = favorite ?: false,
+            ),
+        )
+    }
+
+    for (path in listOf("/UserFavoriteItems/{itemId}", "/Users/{userId}/FavoriteItems/{itemId}")) {
+        post(path) { call.respondMarks(favorite = true) { setFavorite(it, favorite = true) } }
+        delete(path) { call.respondMarks(favorite = false) { setFavorite(it, favorite = false) } }
+    }
+    for (path in listOf("/UserPlayedItems/{itemId}", "/Users/{userId}/PlayedItems/{itemId}")) {
+        post(path) { call.respondMarks(played = true) { setPlayed(it, played = true) } }
+        delete(path) { call.respondMarks(played = false) { setPlayed(it, played = false) } }
+    }
+    // Jellyfin's general change. A position of zero with no other change is how clients drop an item from Resume:
+    // here it hides the title from Continue watching, as the TV's remove does, until it is played again.
+    post("/UserItems/{itemId}/UserData") {
+        val update = call.receiveJellyfin<UpdateUserItemDataDto>()
+        call.respondMarks(
+            favorite = update.isFavorite,
+            played = update.played,
+        ) { ref ->
+            val [type, tmdbId] = titleOf(ref) ?: return@respondMarks true
+            if (update.played == null && update.isFavorite == null && update.playbackPositionTicks == 0L) {
+                core.hideFromContinueWatching(
+                    type = type,
+                    tmdbId = tmdbId,
+                )
+            }
+            (update.isFavorite?.let { setFavorite(ref, it) } ?: true) &&
+                (update.played?.let { setPlayed(ref, it) } ?: true)
+        }
+    }
+}

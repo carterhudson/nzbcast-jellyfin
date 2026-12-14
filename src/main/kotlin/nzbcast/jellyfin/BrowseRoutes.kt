@@ -1,0 +1,237 @@
+package nzbcast.jellyfin
+
+import nzbcast.api.NzbCore
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.response.respond
+import io.ktor.server.response.respondRedirect
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
+import nzbcast.api.Outcome
+import nzbcast.shared.MediaType
+import nzbcast.shared.TitleDetail
+
+/**
+ * Browsing shows: the Shows view (TMDB's trending shows), a show, its seasons and episodes, and their pictures.
+ * Paths come in two forms, with and without `/Users/{userId}`, since clients use both.
+ */
+internal fun Route.browseRoutes(
+    core: NzbCore,
+    items: JellyfinItems,
+    images: ItemImages,
+) {
+    /** [this] with the shows and movies in My List marked favorites, which lists from TMDB do not know. */
+    suspend fun List<BaseItemDto>.withFavorites(): List<BaseItemDto> {
+        val favorites = core.myList().map { title ->
+            when (title.type) {
+                MediaType.SHOW -> ItemRef.Series(title.tmdbId).id()
+                MediaType.MOVIE -> ItemRef.Movie(title.tmdbId).id()
+            }
+        }.toSet()
+        return map { item ->
+            if (item.id !in favorites) return@map item
+            item.copy(userData = (item.userData ?: UserItemDataDto(key = item.id)).copy(isFavorite = true))
+        }
+    }
+
+    // Empty when TMDB cannot be reached, as search is.
+    suspend fun trendingShows() = core.trending(MediaType.SHOW).orEmpty().map { items.series(it) }
+
+    suspend fun trendingMovies() = core.trending(MediaType.MOVIE).orEmpty().map { items.movie(it) }
+
+    suspend fun ApplicationCall.movie(tmdbId: Int): TitleDetail? {
+        val outcome = core.detail(
+            type = MediaType.MOVIE,
+            tmdbId = tmdbId,
+        )
+        if (outcome is Outcome.Ok) return outcome.value
+        respond(HttpStatusCode.ServiceUnavailable)
+        return null
+    }
+
+    suspend fun ApplicationCall.show(tmdbId: Int): TitleDetail? {
+        val outcome = core.detail(
+            type = MediaType.SHOW,
+            tmdbId = tmdbId,
+        )
+        if (outcome is Outcome.Ok) return outcome.value
+        respond(HttpStatusCode.ServiceUnavailable)
+        return null
+    }
+
+    suspend fun ApplicationCall.seasons(tmdbId: Int): List<BaseItemDto>? {
+        val show = show(tmdbId) ?: return null
+        return show.seasons.filter { it.episodeCount > 0 }.map { items.season(show, it) }
+    }
+
+    /** Episodes of [seasons], or of every regular season; stops once it has [enough], as one season is a call. */
+    suspend fun ApplicationCall.episodes(
+        tmdbId: Int,
+        seasons: List<Int>?,
+        enough: Int = Int.MAX_VALUE,
+    ): List<BaseItemDto>? {
+        val show = show(tmdbId) ?: return null
+        val found = mutableListOf<BaseItemDto>()
+        for (season in seasons ?: show.seasons.filter { it.number > 0 }.map { it.number }) {
+            if (found.size >= enough) break
+            val episodes = core.episodes(
+                tmdbId = tmdbId,
+                season = season,
+            )
+            found += episodes.orEmpty().map { items.episode(show, it) }
+        }
+        return found
+    }
+
+    suspend fun search(
+        query: String,
+        shows: Boolean,
+        movies: Boolean,
+    ): List<BaseItemDto> = core.search(query).orEmpty().mapNotNull { title ->
+        when (title.type) {
+            MediaType.SHOW -> items.series(title).takeIf { shows }
+            MediaType.MOVIE -> items.movie(title).takeIf { movies }
+        }
+    }
+
+    for (prefix in listOf("", "/Users/{userId}")) {
+        get("$prefix/Items") {
+            val parent = call.query("ParentId")?.let(::itemRef)
+            val types = call.queryValues("IncludeItemTypes")
+            val wants = { type: String -> types.isEmpty() || type in types }
+            val search = call.query("SearchTerm")
+            val favorites = call.query("IsFavorite") == "true" || "IsFavorite" in call.queryValues("Filters")
+            val found = when {
+                favorites -> core.myList().mapNotNull { title ->
+                    when (title.type) {
+                        MediaType.SHOW -> items.series(title).takeIf { wants("Series") }
+                        MediaType.MOVIE -> items.movie(title).takeIf { wants("Movie") }
+                    }
+                }
+                search != null -> search(
+                    query = search,
+                    shows = wants("Series"),
+                    movies = wants("Movie"),
+                )
+                parent == ItemRef.MoviesView -> if (wants("Movie")) trendingMovies() else emptyList()
+                parent == null && types.isNotEmpty() && "Series" !in types ->
+                    if ("Movie" in types) trendingMovies() else emptyList()
+                parent == null || parent == ItemRef.ShowsView ->
+                    if (wants("Series")) trendingShows() else emptyList()
+                parent is ItemRef.Series && "Episode" in types -> call.episodes(
+                    tmdbId = parent.tmdbId,
+                    seasons = null,
+                    enough = (call.query("StartIndex")?.toIntOrNull() ?: 0) + (call.limit() ?: Int.MAX_VALUE / 2),
+                ) ?: return@get
+                else -> when (parent) {
+                    is ItemRef.Series -> call.seasons(parent.tmdbId) ?: return@get
+                is ItemRef.Season -> call.episodes(
+                    tmdbId = parent.tmdbId,
+                    seasons = listOf(parent.season),
+                ) ?: return@get
+                    else -> emptyList()
+                }
+            }
+            call.respondJellyfin(found.withFavorites().page(call))
+        }
+        get("$prefix/Items/Latest") {
+            val latest = if (call.query("ParentId")?.let(::itemRef) == ItemRef.MoviesView) {
+                trendingMovies()
+            } else {
+                trendingShows()
+            }
+            call.respondJellyfin(latest.take(call.limit() ?: 16).withFavorites())
+        }
+        get("$prefix/Items/{itemId}") {
+            val item = when (val ref = itemRef(call.parameters["itemId"].orEmpty())) {
+                null -> return@get call.respond(HttpStatusCode.NotFound)
+                ItemRef.ShowsView -> items.showsView()
+                ItemRef.MoviesView -> items.moviesView()
+                is ItemRef.Movie -> items.movie(call.movie(ref.tmdbId) ?: return@get)
+                is ItemRef.Series -> items.series(call.show(ref.tmdbId) ?: return@get)
+                is ItemRef.Season -> call.seasons(ref.tmdbId)?.firstOrNull { it.indexNumber == ref.season }
+                is ItemRef.Episode -> call.episodes(
+                    tmdbId = ref.tmdbId,
+                    seasons = listOf(ref.season),
+                )?.firstOrNull { it.indexNumber == ref.episode }
+            } ?: return@get call.respond(HttpStatusCode.NotFound)
+            call.respondJellyfin(item)
+        }
+    }
+    get("/Shows/{seriesId}/Seasons") {
+        val series = itemRef(call.parameters["seriesId"].orEmpty()) as? ItemRef.Series
+            ?: return@get call.respond(HttpStatusCode.NotFound)
+        call.respondJellyfin(BaseItemDtoQueryResult(call.seasons(series.tmdbId) ?: return@get))
+    }
+    // Swiftfin puts the season's id where the show's goes; either names the show.
+    get("/Shows/{seriesId}/Episodes") {
+        val tmdbId = when (val ref = itemRef(call.parameters["seriesId"].orEmpty())) {
+            is ItemRef.Series -> ref.tmdbId
+            is ItemRef.Season -> ref.tmdbId
+            else -> return@get call.respond(HttpStatusCode.NotFound)
+        }
+        val season = (call.query("SeasonId")?.let(::itemRef) as? ItemRef.Season)?.season
+            ?: call.query("Season")?.toIntOrNull()
+        val episodes = call.episodes(
+            tmdbId = tmdbId,
+            seasons = season?.let(::listOf),
+        ) ?: return@get
+        call.respondJellyfin(episodes.page(call))
+    }
+    // TMDB's recommendations, of the same kind as the title; the TV shows the same list as More like this.
+    get("/Items/{itemId}/Similar") {
+        val similar = when (val ref = itemRef(call.parameters["itemId"].orEmpty())) {
+            is ItemRef.Series -> (call.show(ref.tmdbId) ?: return@get).similar
+                .filter { it.type == MediaType.SHOW }
+                .map { items.series(it) }
+            is ItemRef.Movie -> (call.movie(ref.tmdbId) ?: return@get).similar
+                .filter { it.type == MediaType.MOVIE }
+                .map { items.movie(it) }
+            else -> emptyList()
+        }
+        call.respondJellyfin(BaseItemDtoQueryResult(similar.take(call.limit() ?: similar.size).withFavorites()))
+    }
+    for (path in listOf("/Items/{itemId}/Images/{kind}", "/Items/{itemId}/Images/{kind}/{index}")) {
+        get(path) {
+            val itemId = call.parameters["itemId"].orEmpty()
+            val kind = call.parameters["kind"].orEmpty()
+            val url = images.get(itemId, kind) ?: core.titleImage(itemId, kind)
+                ?: return@get call.respond(HttpStatusCode.NotFound)
+            val width = (call.query("MaxWidth") ?: call.query("FillWidth"))?.toIntOrNull()
+            call.respondRedirect(url.sizedFor(width))
+        }
+    }
+}
+
+/** A show's or movie's picture not yet remembered, as when a client opens one it has not listed this run. */
+private suspend fun NzbCore.titleImage(
+    itemId: String,
+    kind: String,
+): String? {
+    val [type, tmdbId] = when (val ref = itemRef(itemId)) {
+        is ItemRef.Series -> MediaType.SHOW to ref.tmdbId
+        is ItemRef.Movie -> MediaType.MOVIE to ref.tmdbId
+        else -> return null
+    }
+    val show = (detail(type = type, tmdbId = tmdbId) as? Outcome.Ok)?.value ?: return null
+    return when (kind) {
+        "Primary" -> show.summary.posterUrl
+        "Backdrop" -> show.backdropUrl
+        "Logo" -> show.logoUrl
+        else -> null
+    }
+}
+
+private fun ApplicationCall.limit(): Int? = query("Limit")?.toIntOrNull()
+
+/** The part of [this] the client asked for with StartIndex and Limit. */
+private fun List<BaseItemDto>.page(call: ApplicationCall): BaseItemDtoQueryResult {
+    val start = call.query("StartIndex")?.toIntOrNull() ?: 0
+    return BaseItemDtoQueryResult(
+        items = drop(start).take(call.limit() ?: size),
+        totalRecordCount = size,
+        startIndex = start,
+    )
+}
+
+private fun <T> Outcome<List<T>>.orEmpty(): List<T> = (this as? Outcome.Ok)?.value.orEmpty()
