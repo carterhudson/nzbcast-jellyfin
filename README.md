@@ -22,23 +22,28 @@ it, so a Jellyfin app works as the player. What you get:
 One thing to know up front: it isn't a Jellyfin server. It answers the part of Jellyfin's API that Swiftfin uses,
 at `http://<server>/jellyfin`, and nothing more. Nothing is stored for Jellyfin, either; item ids encode the TMDB id.
 
-## What works and what doesn't
+## What works
 
-| App | Status |
+- **Swiftfin on Apple TV.** It's the one I test with.
+- **Swiftfin on iPhone and iPad.** Should work, since it's the same app, but I test on Apple TV.
+
+## What doesn't work (yet)
+
+These are works in progress. None of them is there today.
+
+| App | Where it stands |
 |---|---|
-| Swiftfin on Apple TV | Works. It's the one I test with. |
-| Swiftfin on iPhone and iPad | Should work, since it's the same app, but I test on Apple TV. |
-| Infuse | Doesn't work. It fails to add the server and to open a series. |
-| Jellyfin's web app, and the official Android app (which shows the web app) | Doesn't work. See below. |
-| Other Jellyfin apps (Findroid, Streamyfin, Jellyfin Media Player) | Untested. They might work. |
+| Findroid, Streamyfin, Jellyfin Media Player | Untested. Their players handle most files, like Swiftfin's, so it should come down to the API calls each one makes. |
+| Jellyfin's web app, the official Android and Android TV apps, Roku and smart TV apps | These need the server to convert files their players can't handle, and the web app needs its own files served. |
+| Infuse | Fails to add the server and to open a series. |
 
-Some things a real Jellyfin server does that this doesn't:
+And some things a real Jellyfin server does that this doesn't, at least not yet:
 
-- **No transcoding.** Releases play as they are, usually MKV with HEVC video and surround audio, so the player has to
-  handle them. Swiftfin's does. Browsers don't, which is why the web app is out.
-- **No accounts.** Any name and password signs in, and everyone shares one watch history and one list.
-- **No local media.** Everything comes from Usenet, browsed through TMDB. Your own files, music, photos and live
-  TV aren't part of it.
+- **Transcoding.** Releases play as they are, usually MKV with HEVC video and surround audio, so the player has to
+  handle them. Swiftfin's does. Browsers don't, which is why the web app is out for now.
+- **Accounts.** Any name and password signs in, and everyone shares one watch history and one list.
+- **Local media.** Everything comes from Usenet, browsed through TMDB. Your own files, music, photos and live TV
+  aren't part of it, and probably never will be; a real Jellyfin server already does that well.
 
 Want another app supported? Open an issue. Requests the server doesn't answer show up in its log at `/logs` as
 `Jellyfin API not answered: ...`; pasting those in helps a lot.
