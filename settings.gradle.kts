@@ -13,9 +13,9 @@ dependencyResolutionManagement {
     }
 }
 
-// The contract, nzbcast:api, comes from the server checked out beside this repo (../nzbcast-server).
+// The server, nzbcast:server, comes from its checkout beside this repo (../nzbcast-server).
 includeBuild("../nzbcast-server") {
     dependencySubstitution {
-        substitute(module("nzbcast:api")).using(project(":api"))
+        substitute(module("nzbcast:server")).using(project(":server"))
     }
 }

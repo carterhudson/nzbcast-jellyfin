@@ -1,20 +1,33 @@
 # NzbCast Jellyfin
 
-Jellyfin's API on top of an NzbCast server, so Swiftfin can browse and play NzbCast. Swiftfin is the target client;
-other Jellyfin apps (Infuse, Jellyfin's own) are not a goal, though they may work. It is a wrapper: a jar the server
-loads at startup and mounts at `/jellyfin`.
+The NzbCast server with Jellyfin's API, so Swiftfin can browse and play NzbCast. Swiftfin is the target client;
+other Jellyfin apps (Infuse, Jellyfin's own) are not a goal, though they may work. This is the app that gets
+installed: it has the server, it is not loaded by it.
 
-## How it plugs in
+## How it uses the server
 
-- `JellyfinWrapper` implements `nzbcast.api.NzbWrapper` and is listed in
-  `src/main/resources/META-INF/services/nzbcast.api.NzbWrapper`, so the server finds it with `ServiceLoader`.
-- It compiles against the server repo's `api` module (`nzbcast:api`): `NzbCore` for search, playback, progress and
-  My List, and the `nzbcast.shared` models. Nothing else from the server is visible.
-- The server provides `api`, Ktor (with WebSockets) and kotlinx.serialization at runtime, so they are `compileOnly`
-  and the jar holds only `nzbcast/jellyfin` classes. Tests get them through `testImplementation`.
-- The server loads wrapper jars from a `wrappers` folder beside its library database. On the box that is
-  `~/.local/share/nzbcast/wrappers`, and the server is the systemd user unit `nzbcast-server`. It logs
-  `Mounting wrapper Jellyfin` when it finds this one; a missing jar is simply not mounted.
+- `Main.kt`: `runNzbcast { core -> jellyfinApiRoutes(core) }`. The server (`nzbcast:server`, from the nzbcast-server
+  repo) starts its web server on port 8700 with its own routes (`/stream`, `/settings`, `/logs`, `/health`), and
+  this repo adds Jellyfin's under `/jellyfin`.
+- The Jellyfin routes reach the server only through `NzbCore` (search, playback, progress, My List) and the
+  `nzbcast.shared` models.
+- The server installs JSON content negotiation and WebSockets for the whole app; do not install them again here.
+- The app is named `server` (`applicationName`), so it installs where the server always has and starts as
+  `bin/server`: `~/nzbcast/server` and user unit `nzbcast-server` on the box, `/opt/nzbcast/server` and system
+  unit `nzbcast` with `install.sh`.
+
+### deploy
+
+- `deploy/nzbcast-server.service`: user unit, as on the TV box, where `deploy.sh` installs it.
+- `deploy/nzbcast-port80.service`: an nftables redirect from port 80 to 8700, so the browser address needs no port.
+- `install.sh` (attached to each release): installs or updates the app from the latest release's archives, as root:
+  system user `nzbcast`, `/opt/nzbcast`, `deploy/nzbcast.service`, settings in `/etc/nzbcast`, the library in
+  `/var/lib/nzbcast`, and the `nzbcast` host name with Avahi, so it is at http://nzbcast.local. It refuses a TV box
+  (user `kiosk`).
+- `uninstall.sh` (attached to each release): undoes `install.sh`, keeping settings and the library unless given
+  `--purge`.
+- `.github/workflows/release.yml`: on a `v` tag, clones nzbcast-server's main branch and usenet-kotlin (at the
+  version in the server's catalog) beside this repo, builds, and attaches the archives and scripts to a release.
 
 ## Code (`src/main/kotlin/nzbcast/jellyfin`)
 
@@ -40,14 +53,16 @@ The server and user ids are fixed (`JellyfinServer`), since there is one server 
 ## Commands
 
 ```bash
-./gradlew test jar                      # tests, then build/libs/nzbcast-jellyfin.jar
-./gradlew deploy [-Phost=user@host]     # build, then deploy.sh: copy the jar to the box (default kiosk@192.168.4.141)
+./gradlew test                          # tests
+./gradlew run                           # run locally; set the variables from the server's Settings.kt first
+./gradlew deploy [-Phost=user@host]     # build, then deploy.sh: copy the app to the box (default kiosk@192.168.4.141)
 ./deploy.sh [user@host]                 # the same without Gradle in front; restarts nzbcast-server
+git tag vX.Y.Z && git push origin vX.Y.Z  # GitHub release: archives, install.sh and uninstall.sh
 ```
 
 The build needs the server checked out beside this repo as `../nzbcast-server`: `settings.gradle.kts` includes it
-as a composite build and takes `nzbcast:api` from its `:api` project. `api` is Kotlin multiplatform; Gradle picks
-its JVM variant for this JVM build.
+as a composite build and takes `nzbcast:server` from its `:server` project. A `usenet-kotlin` checkout beside
+them is used too, when present.
 
 ## Gotchas
 
@@ -55,9 +70,7 @@ its JVM variant for this JVM build.
 - Swiftfin asks for PlaybackInfo, then opens the stream, then reopens it on every seek. `PickedStreams` keeps
   them on one release; a fresh pick for each would race releases every time.
 - A release ffprobe cannot read is marked failed and the next one tried, a few times at most.
-- Never bundle Ktor, kotlinx.serialization or `api` into the jar: the server's copies must be the only ones, or
-  classes load twice and the wrapper's routes and the server's types stop matching.
-- Secrets (TMDB, indexer and Usenet credentials) live in the server's `server.env` on the box. This repo needs none.
+- Secrets (TMDB, indexer and Usenet credentials) live in `server.env` on the box. This repo needs none.
 
 ## Conventions
 

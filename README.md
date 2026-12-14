@@ -1,34 +1,74 @@
 # NzbCast Jellyfin
 
-Jellyfin's API on top of an [NzbCast](https://github.com/carterhudson/nzbcast) server, so
+The [NzbCast server](https://github.com/carterhudson/nzbcast-server) with Jellyfin's API, so
 [Swiftfin](https://github.com/jellyfin/Swiftfin) can browse trending shows and movies, search, resume, keep a list,
 and play straight from Usenet. Swiftfin is the target client; other Jellyfin apps are not a goal.
 
-It is not a Jellyfin server. It is a wrapper: a jar the NzbCast server loads, which answers the part of Jellyfin's
-API that Swiftfin uses at `http://<server>:8700/jellyfin`. Nothing is stored; item ids encode the TMDB id.
+It is not a Jellyfin server. It runs the NzbCast server and answers the part of Jellyfin's API that Swiftfin uses at
+`http://<server>/jellyfin`. Nothing is stored for Jellyfin; item ids encode the TMDB id.
 
-## Build
+## Requirements
 
-Check out the server beside this repo as `../nzbcast-server` (a symlink to a checkout works), then:
-
-```bash
-./gradlew test jar
-```
-
-The jar is `build/libs/nzbcast-jellyfin.jar`. It holds only this wrapper's classes; the server provides the rest.
+- A Usenet provider and a Newznab indexer (an API URL and key). More indexers, and block accounts on other
+  providers, are optional.
+- A TMDB API read access token. An OMDb (Open Movie Database) key is optional and adds Rotten Tomatoes scores.
+- A PC running Ubuntu, anywhere on your network. The installer installs everything else.
+- To build it yourself: JDK 17 or newer.
 
 ## Install
 
-Copy the jar into the server's `wrappers` folder, beside its library database, and restart the server. On a box set
-up by NzbCast's `install.sh --kiosk` that is:
+1. Install Ubuntu.
+2. Run:
+
+   ```bash
+   curl -fsSL https://github.com/carterhudson/nzbcast-jellyfin/releases/latest/download/install.sh | sudo bash
+   ```
+
+   It installs NzbCast as a system service and names the machine `nzbcast` on your network (set
+   `NZBCAST_HOSTNAME` for another name), so the server is at http://nzbcast.local.
+
+   Run it again to update. Settings, watch progress and My List are kept. To remove NzbCast, run `uninstall.sh`
+   from the same release; `--purge` also deletes settings and the library.
+3. Fill in the settings at http://nzbcast.local/settings.
+4. In Swiftfin, add the server `http://nzbcast.local/jellyfin` and sign in with any name and password.
+
+The settings form writes `/etc/nzbcast/server.env` (`~/.config/nzbcast/server.env` when the server runs as a user,
+as on a TV box or a computer). You can also edit it by hand:
 
 ```bash
-mkdir -p ~/.local/share/nzbcast/wrappers
-cp nzbcast-jellyfin.jar ~/.local/share/nzbcast/wrappers/
-systemctl --user restart nzbcast-server
+TMDB_READ_TOKEN=...
+NEWZNAB_URL=https://indexer.example/api
+NEWZNAB_API_KEY=...
+NEWZNAB_2_URL=...          # optional, more indexers searched together with the first; also _API_KEY.
+                           # Number more of them _3, _4 and so on.
+USENET_HOST=news.example.com
+USENET_PORT=563            # optional, default 563
+USENET_USER=...
+USENET_PASS=...
+USENET_CONNECTIONS=20      # optional, default 20
+USENET_BLOCK_1_HOST=...    # optional block account, asked for articles the provider is missing; also _PORT,
+                           # _USER, _PASS and _CONNECTIONS. Number more of them _2, _3 and so on.
+OMDB_API_KEY=...           # optional
+NZBCAST_LANGUAGE=en        # optional, preferred audio language
 ```
 
-`./deploy.sh [user@host]` does this over SSH (default `kiosk@192.168.4.141`). The server's log says
-`Mounting wrapper Jellyfin` when it loads the jar.
+Watch progress, My List and failed releases are stored in `/var/lib/nzbcast/library.db`
+(`~/.local/share/nzbcast/library.db` when the server runs as a user).
 
-In Swiftfin, add a server at `http://<server>:8700/jellyfin` and sign in with any name and password.
+## Build
+
+Check out [nzbcast-server](https://github.com/carterhudson/nzbcast-server) beside this repo as `../nzbcast-server`,
+then:
+
+```bash
+./gradlew test installDist   # the app is build/install/server, started with bin/server
+./gradlew run                # run on this computer; set the variables above in the environment first
+```
+
+`./deploy.sh [user@host]` copies a build to a box over SSH and restarts it there as user unit `nzbcast-server`
+(default `kiosk@192.168.4.141`).
+
+## AI disclosure
+
+Anthropic's Claude was used for various tasks on this project, including writing and reviewing code, tests and
+documentation. All changes were directed and reviewed by the author.

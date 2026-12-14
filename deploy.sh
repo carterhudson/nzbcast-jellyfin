@@ -1,13 +1,12 @@
 #!/bin/bash
-# Build the wrapper's jar, copy it to the server's wrappers folder on the box and restart the server.
-# Usage: ./deploy.sh [user@host]
+# Build the app and copy it to the box, where it runs as user unit nzbcast-server. Usage: ./deploy.sh [user@host]
 set -euo pipefail
 HOST=${1:-kiosk@192.168.4.141}
-WRAPPERS=.local/share/nzbcast/wrappers
 cd "$(dirname "$0")"
 # `./gradlew deploy` builds first and sets SKIP_BUILD, so Gradle is not started again from inside itself.
-[ -n "${SKIP_BUILD:-}" ] || ./gradlew -q jar
-# Any older jar of this wrapper, under another name, would load beside the new one.
-ssh "$HOST" "mkdir -p $WRAPPERS && find $WRAPPERS -name '*jellyfin*.jar' ! -name nzbcast-jellyfin.jar -delete"
-rsync -a build/libs/nzbcast-jellyfin.jar "$HOST:$WRAPPERS/nzbcast-jellyfin.jar"
-ssh "$HOST" 'systemctl --user restart nzbcast-server'
+[ -n "${SKIP_BUILD:-}" ] || ./gradlew -q installDist
+# The wrappers folder is from when the server loaded Jellyfin as a jar; a jar left there would do nothing.
+ssh "$HOST" 'mkdir -p nzbcast && rm -rf .local/share/nzbcast/wrappers'
+rsync -a --delete build/install/server/ "$HOST:nzbcast/server/"
+rsync -a deploy/nzbcast-server.service "$HOST:.config/systemd/user/"
+ssh "$HOST" 'systemctl --user daemon-reload && systemctl --user enable -q nzbcast-server && systemctl --user restart nzbcast-server'
