@@ -1,8 +1,8 @@
-# NzbCast for Swiftfin
+# NzbCast for Jellyfin
 
-The NzbCast server with Jellyfin's API, so Swiftfin can browse and play NzbCast. Swiftfin is the only target client;
-other Jellyfin apps are supported only as real demand arises (see the README's support list, and keep it current).
-The code and routes keep the name Jellyfin because that is the API they speak. This is the app that gets
+The NzbCast server with Jellyfin's API, so Jellyfin apps can browse and play NzbCast. The goal is Jellyfin apps in
+general; today Swiftfin is the only one that works, and others are added as they are asked for. The README's support
+list says what works; keep it current. This is the app that gets
 installed: it has the server, it is not loaded by it.
 
 ## How it uses the server

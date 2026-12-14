@@ -1,7 +1,8 @@
-# NzbCast for Swiftfin
+# NzbCast for Jellyfin
 
-Stream movies and TV from Usenet in [Swiftfin](https://github.com/jellyfin/Swiftfin), without downloading anything
-first.
+Stream movies and TV from Usenet in your Jellyfin apps, without downloading anything first. Today that means
+[Swiftfin](https://github.com/jellyfin/Swiftfin); other apps get added as people ask for them (see what works,
+below).
 
 Here's the idea: you pick something, press play, and it plays. No download queue, no waiting on a whole file, no
 folder of media to manage. When you press play, NzbCast searches your indexers, ranks what it finds, and streams the
@@ -9,7 +10,7 @@ best release straight from your Usenet provider. If a release turns out to be de
 one.
 
 This repo is the [NzbCast server](https://github.com/carterhudson/nzbcast-server) with Jellyfin's API in front of
-it, so Swiftfin works as the player. What you get:
+it, so a Jellyfin app works as the player. What you get:
 
 - Trending shows and movies, as two libraries
 - Search
@@ -67,7 +68,7 @@ provider you pay for. What you stream is on you, so follow the laws where you li
 2. Run:
 
    ```bash
-   curl -fsSL https://github.com/carterhudson/nzbcast-swiftfin/releases/latest/download/install.sh | sudo bash
+   curl -fsSL https://github.com/carterhudson/nzbcast-jellyfin/releases/latest/download/install.sh | sudo bash
    ```
 
    It installs NzbCast as a system service and names the machine `nzbcast` on your network (set
