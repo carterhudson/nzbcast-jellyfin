@@ -1,11 +1,37 @@
 # NzbCast Jellyfin
 
-The [NzbCast server](https://github.com/carterhudson/nzbcast-server) with Jellyfin's API, so
-[Swiftfin](https://github.com/jellyfin/Swiftfin) can browse trending shows and movies, search, resume, keep a list,
-and play straight from Usenet. Swiftfin is the target client; other Jellyfin apps are not a goal.
+Stream movies and TV from Usenet in [Swiftfin](https://github.com/jellyfin/Swiftfin), without downloading anything
+first.
 
-It is not a Jellyfin server. It runs the NzbCast server and answers the part of Jellyfin's API that Swiftfin uses at
-`http://<server>/jellyfin`. Nothing is stored for Jellyfin; item ids encode the TMDB id.
+Here's the idea: you pick something, press play, and it plays. No download queue, no waiting on a whole file, no
+folder of media to manage. When you press play, NzbCast searches your indexers, ranks what it finds, and streams the
+best release straight from your Usenet provider. If a release turns out to be dead, it quietly moves on to the next
+one.
+
+This repo is the [NzbCast server](https://github.com/carterhudson/nzbcast-server) with Jellyfin's API in front of
+it, so Swiftfin works as the player. What you get:
+
+- Trending shows and movies, as two libraries
+- Search
+- Continue Watching and Next Up, from your watch progress
+- Favorites, which double as your list
+- Played marks, per episode or for a whole show
+- Your preferred audio language, when a release says which it has
+
+One thing to know up front: it isn't a Jellyfin server. It answers the part of Jellyfin's API that Swiftfin uses,
+at `http://<server>/jellyfin`, and nothing more. Other Jellyfin apps might work, but Swiftfin is the one I test with.
+Nothing is stored for Jellyfin, either; item ids encode the TMDB id.
+
+## Keep it at home
+
+NzbCast has no login. Anyone who can reach it can browse, play, and open the settings page, which shows your
+indexer API keys and TMDB token. So keep it on your home network, and don't forward its port to the internet. If you
+want it away from home, put it behind a VPN like Tailscale or WireGuard.
+
+## Disclaimer
+
+NzbCast doesn't host, index, or provide any content. It searches the indexers you set up and streams from the Usenet
+provider you pay for. What you stream is on you, so follow the laws where you live.
 
 ## Requirements
 
