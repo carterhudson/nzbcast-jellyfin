@@ -64,23 +64,18 @@ internal fun Route.browseRoutes(
         return show.seasons.filter { it.episodeCount > 0 }.map { items.season(show, it) }
     }
 
-    /** Episodes of [seasons], or of every regular season; stops once it has [enough], as one season is a call. */
+    /** Episodes of [seasons], or of every regular season. */
     suspend fun ApplicationCall.episodes(
         tmdbId: Int,
         seasons: List<Int>?,
-        enough: Int = Int.MAX_VALUE,
     ): List<BaseItemDto>? {
         val show = show(tmdbId) ?: return null
-        val found = mutableListOf<BaseItemDto>()
-        for (season in seasons ?: show.seasons.filter { it.number > 0 }.map { it.number }) {
-            if (found.size >= enough) break
-            val episodes = core.episodes(
+        return (seasons ?: show.seasons.filter { it.number > 0 }.map { it.number }).flatMap { season ->
+            core.episodes(
                 tmdbId = tmdbId,
                 season = season,
-            )
-            found += episodes.orEmpty().map { items.episode(show, it) }
+            ).orEmpty().map { items.episode(show, it) }
         }
-        return found
     }
 
     suspend fun search(
@@ -118,11 +113,14 @@ internal fun Route.browseRoutes(
                     if ("Movie" in types) trendingMovies() else emptyList()
                 parent == null || parent == ItemRef.ShowsView ->
                     if (wants("Series")) trendingShows() else emptyList()
-                parent is ItemRef.Series && "Episode" in types -> call.episodes(
-                    tmdbId = parent.tmdbId,
-                    seasons = null,
-                    enough = call.startIndex() + (call.limit() ?: Int.MAX_VALUE / 2),
-                ) ?: return@get
+                parent is ItemRef.Series && "Episode" in types -> return@get call.respondJellyfin(
+                    core.episodePage(
+                        show = call.show(parent.tmdbId) ?: return@get,
+                        items = items,
+                        startIndex = call.startIndex(),
+                        limit = call.limit(),
+                    ),
+                )
                 else -> when (parent) {
                     is ItemRef.Series -> call.seasons(parent.tmdbId) ?: return@get
                 is ItemRef.Season -> call.episodes(
@@ -258,10 +256,41 @@ private fun List<BaseItemDto>.page(call: ApplicationCall): BaseItemDtoQueryResul
 internal fun List<BaseItemDto>.page(
     startIndex: Int,
     limit: Int?,
+    totalRecordCount: Int = size,
 ): BaseItemDtoQueryResult = BaseItemDtoQueryResult(
     items = drop(startIndex).take(limit ?: size),
-    totalRecordCount = size,
+    totalRecordCount = totalRecordCount,
     startIndex = startIndex,
 )
+
+/**
+ * Every regular season's episodes of [show], the page asked for. A season is a call, so seasons load only until the
+ * page is filled, and the total then comes from the seasons' episode counts.
+ */
+internal suspend fun NzbCore.episodePage(
+    show: TitleDetail,
+    items: JellyfinItems,
+    startIndex: Int,
+    limit: Int?,
+): BaseItemDtoQueryResult {
+    val seasons = show.seasons.filter { it.number > 0 }
+    val enough = startIndex.toLong() + (limit ?: Int.MAX_VALUE)
+    val found = mutableListOf<BaseItemDto>()
+    var loadedSeasons = 0
+    for (season in seasons) {
+        if (found.size >= enough) break
+        found += episodes(
+            tmdbId = show.summary.tmdbId,
+            season = season.number,
+        ).orEmpty().map { items.episode(show, it) }
+        loadedSeasons++
+    }
+    val counted = seasons.sumOf { it.episodeCount }
+    return found.page(
+        startIndex = startIndex,
+        limit = limit,
+        totalRecordCount = if (loadedSeasons == seasons.size) found.size else maxOf(found.size, counted),
+    )
+}
 
 private fun <T> Outcome<List<T>>.orEmpty(): List<T> = (this as? Outcome.Ok)?.value.orEmpty()
