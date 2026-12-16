@@ -170,6 +170,15 @@ internal fun Route.browseRoutes(
             is ItemRef.Season -> ref.tmdbId
             else -> return@get call.respond(HttpStatusCode.NotFound)
         }
+        // Swiftfin finds the episode to play next by asking for the ones either side of the one playing.
+        val adjacentTo = call.query("AdjacentTo")
+        (adjacentTo?.let(::itemRef) as? ItemRef.Episode)?.let { current ->
+            val nearby = call.episodes(
+                tmdbId = tmdbId,
+                seasons = (current.season - 1..current.season + 1).filter { it > 0 },
+            ) ?: return@get
+            return@get call.respondJellyfin(BaseItemDtoQueryResult(nearby.around { it.id == adjacentTo }))
+        }
         val season = (call.query("SeasonId")?.let(::itemRef) as? ItemRef.Season)?.season
             ?: call.query("Season")?.toIntOrNull()
         val episodes = call.episodes(
@@ -223,6 +232,13 @@ private suspend fun NzbCore.titleImage(
 }
 
 private fun ApplicationCall.limit(): Int? = query("Limit")?.toIntOrNull()
+
+/** The item matching [isCurrent] with the ones either side of it; empty when none matches. */
+internal fun <T> List<T>.around(isCurrent: (T) -> Boolean): List<T> {
+    val index = indexOfFirst(isCurrent)
+    if (index < 0) return emptyList()
+    return subList(maxOf(0, index - 1), minOf(size, index + 2))
+}
 
 /** The part of [this] the client asked for with StartIndex and Limit. */
 private fun List<BaseItemDto>.page(call: ApplicationCall): BaseItemDtoQueryResult {
