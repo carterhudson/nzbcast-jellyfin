@@ -23,7 +23,10 @@ internal fun Route.jellyfinApiRoutes(core: NzbCore) {
             core = core,
             items = items,
         )
-        userDataRoutes(core)
+        userDataRoutes(
+            core = core,
+            items = items,
+        )
         browseRoutes(
             core = core,
             items = items,

@@ -17,16 +17,10 @@ import nzbcast.shared.WatchedChange
  * The viewer's marks, shared with the TV. A favorite is My List. Played marks a movie, episode, season or whole show
  * watched, as the TV's own buttons do, and unmarking clears it. Removing from Resume hides from Continue watching.
  */
-internal fun Route.userDataRoutes(core: NzbCore) {
-    /** The show or movie [ref] belongs to; null for a view. */
-    fun titleOf(ref: ItemRef): Pair<MediaType, Int>? = when (ref) {
-        is ItemRef.Movie -> MediaType.MOVIE to ref.tmdbId
-        is ItemRef.Series -> MediaType.SHOW to ref.tmdbId
-        is ItemRef.Season -> MediaType.SHOW to ref.tmdbId
-        is ItemRef.Episode -> MediaType.SHOW to ref.tmdbId
-        else -> null
-    }
-
+internal fun Route.userDataRoutes(
+    core: NzbCore,
+    items: JellyfinItems,
+) {
     /** False when TMDB cannot be reached for the title. Only shows and movies can be favorites. */
     suspend fun setFavorite(
         ref: ItemRef,
@@ -79,39 +73,30 @@ internal fun Route.userDataRoutes(core: NzbCore) {
         return true
     }
 
-    suspend fun ApplicationCall.respondMarks(
-        favorite: Boolean? = null,
-        played: Boolean? = null,
-        change: suspend (ItemRef) -> Boolean,
-    ) {
-        val itemId = parameters["itemId"].orEmpty()
-        val ref = itemRef(itemId) ?: return respond(HttpStatusCode.NotFound)
+    /** Makes [change] to the item, then answers with all its marks, the ones the change left alone included. */
+    suspend fun ApplicationCall.respondMarks(change: suspend (ItemRef) -> Boolean) {
+        val ref = itemRef(parameters["itemId"].orEmpty()) ?: return respond(HttpStatusCode.NotFound)
         if (!change(ref)) return respond(HttpStatusCode.ServiceUnavailable)
-        respondJellyfin(
-            UserItemDataDto(
-                key = itemId,
-                played = played ?: false,
-                isFavorite = favorite ?: false,
-            ),
-        )
+        val marks = core.userData(
+            ref = ref,
+            items = items,
+        ) ?: return respond(HttpStatusCode.ServiceUnavailable)
+        respondJellyfin(marks)
     }
 
     for (path in listOf("/UserFavoriteItems/{itemId}", "/Users/{userId}/FavoriteItems/{itemId}")) {
-        post(path) { call.respondMarks(favorite = true) { setFavorite(it, favorite = true) } }
-        delete(path) { call.respondMarks(favorite = false) { setFavorite(it, favorite = false) } }
+        post(path) { call.respondMarks { setFavorite(it, favorite = true) } }
+        delete(path) { call.respondMarks { setFavorite(it, favorite = false) } }
     }
     for (path in listOf("/UserPlayedItems/{itemId}", "/Users/{userId}/PlayedItems/{itemId}")) {
-        post(path) { call.respondMarks(played = true) { setPlayed(it, played = true) } }
-        delete(path) { call.respondMarks(played = false) { setPlayed(it, played = false) } }
+        post(path) { call.respondMarks { setPlayed(it, played = true) } }
+        delete(path) { call.respondMarks { setPlayed(it, played = false) } }
     }
     // Jellyfin's general change. A position of zero with no other change is how clients drop an item from Resume:
     // here it hides the title from Continue watching, as the TV's remove does, until it is played again.
     post("/UserItems/{itemId}/UserData") {
         val update = call.receiveJellyfin<UpdateUserItemDataDto>()
-        call.respondMarks(
-            favorite = update.isFavorite,
-            played = update.played,
-        ) { ref ->
+        call.respondMarks { ref ->
             val [type, tmdbId] = titleOf(ref) ?: return@respondMarks true
             if (update.played == null && update.isFavorite == null && update.playbackPositionTicks == 0L) {
                 core.hideFromContinueWatching(
@@ -123,4 +108,37 @@ internal fun Route.userDataRoutes(core: NzbCore) {
                 (update.played?.let { setPlayed(ref, it) } ?: true)
         }
     }
+}
+
+/** The viewer's marks on [ref] as they are now; null when TMDB cannot be reached. */
+internal suspend fun NzbCore.userData(
+    ref: ItemRef,
+    items: JellyfinItems,
+): UserItemDataDto? {
+    val unmarked = UserItemDataDto(key = ref.id())
+    val [type, tmdbId] = titleOf(ref) ?: return unmarked
+    val title = (detail(type = type, tmdbId = tmdbId) as? Outcome.Ok)?.value ?: return null
+    return when (ref) {
+        is ItemRef.Movie -> items.movie(title).userData
+        is ItemRef.Series -> items.series(title).userData
+        is ItemRef.Season -> title.seasons.firstOrNull { it.number == ref.season }
+            ?.let { items.season(title, it).userData }
+        is ItemRef.Episode -> {
+            val episodes = episodes(
+                tmdbId = ref.tmdbId,
+                season = ref.season,
+            ) as? Outcome.Ok ?: return null
+            episodes.value.firstOrNull { it.number == ref.episode }?.let { items.episode(title, it).userData }
+        }
+        else -> null
+    } ?: unmarked
+}
+
+/** The show or movie [ref] belongs to; null for a view. */
+private fun titleOf(ref: ItemRef): Pair<MediaType, Int>? = when (ref) {
+    is ItemRef.Movie -> MediaType.MOVIE to ref.tmdbId
+    is ItemRef.Series -> MediaType.SHOW to ref.tmdbId
+    is ItemRef.Season -> MediaType.SHOW to ref.tmdbId
+    is ItemRef.Episode -> MediaType.SHOW to ref.tmdbId
+    else -> null
 }
