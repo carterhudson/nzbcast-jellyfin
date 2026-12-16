@@ -2,9 +2,8 @@
 Description=NzbCast server
 
 [Service]
-# Secrets (TMDB_READ_TOKEN, OMDB_API_KEY) live only on the box, mode 600.
-# Optional: a first install has no settings yet, and the settings page writes them.
-EnvironmentFile=-%h/.config/nzbcast/server.env
+# The server reads its settings from ~/.config/nzbcast/server.env (secrets, mode 600, only on the box), which the
+# settings page writes. Not EnvironmentFile=: systemd would read quotes and backslashes in values as its own syntax.
 ExecStart=%h/nzbcast/server/bin/server
 Restart=always
 RestartSec=3
