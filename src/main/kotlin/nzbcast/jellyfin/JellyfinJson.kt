@@ -2,9 +2,11 @@ package nzbcast.jellyfin
 
 import io.ktor.http.ContentType
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.request.receiveText
 import io.ktor.server.response.respondText
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNamingStrategy
 
@@ -22,8 +24,17 @@ internal suspend inline fun <reified T> ApplicationCall.respondJellyfin(value: T
     contentType = ContentType.Application.Json,
 )
 
-internal suspend inline fun <reified T> ApplicationCall.receiveJellyfin(): T =
-    JellyfinJson.decodeFromString(receiveText())
+internal suspend inline fun <reified T> ApplicationCall.receiveJellyfin(): T = decodeJellyfin(receiveText())
+
+/**
+ * [text] read as a [T]. A body that does not parse is answered 400, without the body in the message: the server logs
+ * failed requests, and a sign-in's body holds the password.
+ */
+internal inline fun <reified T> decodeJellyfin(text: String): T = try {
+    JellyfinJson.decodeFromString(text)
+} catch (_: SerializationException) {
+    throw BadRequestException("The request body is not the JSON expected")
+}
 
 /** A query parameter by name, ignoring case: clients send `parentId` where the API documents `ParentId`. */
 internal fun ApplicationCall.query(name: String): String? =
