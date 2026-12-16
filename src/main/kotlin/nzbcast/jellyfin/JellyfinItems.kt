@@ -190,8 +190,12 @@ internal class JellyfinItems(private val images: ItemImages) {
                 key = id,
                 played = episode.watchedFraction >= 1.0,
                 playedPercentage = episode.watchedFraction * 100,
-                playbackPositionTicks = runTimeTicks?.let { (it * episode.watchedFraction).toLong() }
-                    ?.takeIf { episode.watchedFraction < 1.0 } ?: 0,
+                // The saved position, not a fraction of TMDB's runtime: the release played can be longer or shorter.
+                playbackPositionTicks = if (episode.watchedFraction < 1.0) {
+                    (episode.positionSeconds * TICKS_PER_SECOND).toLong()
+                } else {
+                    0
+                },
             ),
             mediaSources = listOf(
                 placeholderSource(
