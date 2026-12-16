@@ -9,7 +9,4 @@ internal object JellyfinServer {
     const val VERSION = "12.4.0"
     const val USER_ID = "6e7a62636173740000000000000000b2"
     const val USER_NAME = "NzbCast"
-
-    /** Nothing checks it: NzbCast has no accounts, so any sign-in is accepted. */
-    const val ACCESS_TOKEN = "6e7a62636173740000000000000000c3"
 }

@@ -6,6 +6,6 @@ import kotlinx.serialization.Serializable
 internal data class AuthenticationResult(
     val user: UserDto = UserDto(),
     val sessionInfo: SessionInfoDto,
-    val accessToken: String = JellyfinServer.ACCESS_TOKEN,
+    val accessToken: String,
     val serverId: String = JellyfinServer.ID,
 )

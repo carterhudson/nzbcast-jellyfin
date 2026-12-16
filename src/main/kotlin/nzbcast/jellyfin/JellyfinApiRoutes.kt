@@ -16,7 +16,8 @@ internal fun Route.jellyfinApiRoutes(core: NzbCore) {
     val images = ItemImages()
     val items = JellyfinItems(images)
     route("/jellyfin") {
-        systemRoutes()
+        signInRequired(core)
+        systemRoutes(core)
         clientRoutes(items)
         continueRoutes(
             core = core,
