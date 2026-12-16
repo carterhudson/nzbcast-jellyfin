@@ -72,10 +72,8 @@ internal fun Route.playbackRoutes(core: NzbCore) {
 
     // ponytail: looks the show up on TMDB for every report, one call every few seconds while something plays;
     // remember the summary per playing title if that adds up.
-    suspend fun ApplicationCall.recordProgress() {
-        val report = receiveJellyfin<PlaybackProgressInfo>()
-        val ref = itemRef(report.itemId) ?: return
-        val target = ref.playTarget() ?: return
+    suspend fun recordProgress(report: PlaybackProgressInfo) {
+        val target = itemRef(report.itemId)?.playTarget() ?: return
         val positionTicks = report.positionTicks ?: return
         val pick = picked.held(target) ?: return
         val durationSeconds = core.probe(pick.streamId)?.durationSeconds ?: return
@@ -103,11 +101,17 @@ internal fun Route.playbackRoutes(core: NzbCore) {
             contentType = ContentType.Application.OctetStream,
         )
     }
-    for (path in listOf("/Sessions/Playing", "/Sessions/Playing/Progress", "/Sessions/Playing/Stopped")) {
+    for (path in listOf("/Sessions/Playing", "/Sessions/Playing/Progress")) {
         post(path) {
-            call.recordProgress()
+            recordProgress(call.receiveJellyfin())
             call.respond(HttpStatusCode.NoContent)
         }
+    }
+    post("/Sessions/Playing/Stopped") {
+        val report = call.receiveJellyfin<PlaybackProgressInfo>()
+        recordProgress(report)
+        itemRef(report.itemId)?.playTarget()?.let { picked.forget(it) }
+        call.respond(HttpStatusCode.NoContent)
     }
     get("/MediaSegments/{itemId}") {
         call.respondText(

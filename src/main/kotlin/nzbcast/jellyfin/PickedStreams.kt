@@ -9,7 +9,8 @@ import nzbcast.shared.PlayTarget
 
 /**
  * One release per title for Jellyfin. Jellyfin probes a file before it plays it, and seeks reopen it: each of those
- * requests reuses the release picked first, for as long as its stream stays registered.
+ * requests reuses the release picked first, until the client says it stopped playing. The server keeps a stream
+ * registered for as long as it runs, so stopping is what lets go of a pick.
  */
 class PickedStreams(private val core: NzbCore) {
     /** A release picked for a title: the stream it plays from, and its source id, which a resume asks for again. */
@@ -48,6 +49,11 @@ class PickedStreams(private val core: NzbCore) {
         )
         picked[request.target] = pick
         return pick.streamId
+    }
+
+    /** Lets go of the release held for [target], once the client stops playing it, so the next play picks again. */
+    suspend fun forget(target: PlayTarget) {
+        lock.withLock { picked.remove(target) }
     }
 
     /** The release already picked for [target] while its stream stays registered, without picking one. */
