@@ -11,16 +11,14 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 
 /**
- * Finding the server and signing in. Any name signs in as the one user, with the server's password when it has one.
+ * Finding the server and signing in. Any name signs in as the one user, with the server's password. Until the
+ * password is set on the server's settings page, signing in is refused.
  */
 internal fun Route.systemRoutes(core: NzbCore) {
-    // With no password set, signing in with none works.
-    fun user() = (!core.isSignedIn(null)).let { password ->
-        UserDto(
-            hasPassword = password,
-            hasConfiguredPassword = password,
-        )
-    }
+    fun user() = UserDto(
+        hasPassword = true,
+        hasConfiguredPassword = true,
+    )
 
     get("/System/Info/Public") { call.respondJellyfin(PublicSystemInfo(localAddress = call.jellyfinAddress())) }
     get("/System/Info") { call.respondJellyfin(PublicSystemInfo(localAddress = call.jellyfinAddress())) }

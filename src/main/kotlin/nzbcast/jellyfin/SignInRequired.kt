@@ -21,7 +21,10 @@ private val TOKEN_FIELD = Regex("""\bToken="([^"]*)"""")
 
 internal fun isPublicPath(path: String) = PUBLIC_PATH.matches(path)
 
-/** Answers 401 to requests under this route without a token from signing in, when the server has a password. */
+/**
+ * Answers 401 to requests under this route without a token from signing in, and to all of them until the server has
+ * a password.
+ */
 internal fun Route.signInRequired(core: NzbCore) {
     install(
         createRouteScopedPlugin("SignInRequired") {
