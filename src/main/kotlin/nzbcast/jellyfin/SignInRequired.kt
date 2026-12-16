@@ -15,10 +15,8 @@ import nzbcast.api.NzbCore
 // too, which clients load without a token, as Jellyfin serves them; and the socket, which carries only keep-alives.
 private val PUBLIC_PATH = Regex(
     """(?i)^/jellyfin/(System/Info/Public|System/Ping|Users/Public|Users/AuthenticateByName|Branding/.*|""" +
-        """QuickConnect/Enabled|Items/[^/]+/Images(/.*)?|socket)$""",
+        """QuickConnect/Enabled|Items/[^/]+/Images(/.*)?|UserImage|socket)$""",
 )
-
-private val TOKEN_FIELD = Regex("""\bToken="([^"]*)"""")
 
 internal fun isPublicPath(path: String) = PUBLIC_PATH.matches(path)
 
@@ -51,11 +49,23 @@ internal fun jellyfinToken(
     query: Parameters,
 ): String? {
     listOf("Authorization", "X-Emby-Authorization").forEach { name ->
-        headers[name]?.let { TOKEN_FIELD.find(it) }?.let { return it.groupValues[1] }
+        headers[name]?.let { mediaBrowserField(header = it, name = "Token") }?.let { return it }
     }
     listOf("X-Emby-Token", "X-MediaBrowser-Token").forEach { name -> headers[name]?.let { return it } }
     return query.entries()
         .firstOrNull { [name, _] -> name.lowercase() in setOf("api_key", "apikey") }
         ?.value
         ?.firstOrNull()
+}
+
+/**
+ * A field of an `Authorization: MediaBrowser ...` header, such as Token or DeviceId. Clients quote the values
+ * (`Token="abc"`) or not (Swiftfin 1.7: `Token=abc`), and Jellyfin reads the names in any case.
+ */
+internal fun mediaBrowserField(
+    header: String,
+    name: String,
+): String? {
+    val field = Regex("""(?i)(?:^|[\s,])${Regex.escape(name)}=(?:"([^"]*)"|([^,\s]*))""").find(header) ?: return null
+    return field.groupValues[1].ifEmpty { field.groupValues[2] }
 }

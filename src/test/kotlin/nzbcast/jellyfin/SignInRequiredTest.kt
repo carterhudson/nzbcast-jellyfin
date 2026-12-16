@@ -14,6 +14,7 @@ class SignInRequiredTest {
             "/jellyfin/System/Info/Public",
             "/jellyfin/users/authenticatebyname",
             "/jellyfin/Items/2100000001000000000000000000000/Images/Primary",
+            "/jellyfin/UserImage",
         ).forEach { assertTrue(isPublicPath(it), it) }
         listOf(
             "/jellyfin/Users/Me",
@@ -28,6 +29,13 @@ class SignInRequiredTest {
             expected = "abc",
             actual = jellyfinToken(
                 headers = headersOf("Authorization", """MediaBrowser Client="Swiftfin", DeviceId="d", Token="abc""""),
+                query = parametersOf(),
+            ),
+        )
+        assertEquals(
+            expected = "abc",
+            actual = jellyfinToken(
+                headers = headersOf("Authorization", "MediaBrowser DeviceId=iPadOS_1, Token=abc, Version=1.7.2"),
                 query = parametersOf(),
             ),
         )
