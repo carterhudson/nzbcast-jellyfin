@@ -3,8 +3,12 @@ package nzbcast.jellyfin
 import io.ktor.http.ContentType
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.plugins.BadRequestException
-import io.ktor.server.request.receiveText
+import io.ktor.server.plugins.PayloadTooLargeException
+import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respondText
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.readRemaining
+import kotlinx.io.readByteArray
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -24,7 +28,18 @@ internal suspend inline fun <reified T> ApplicationCall.respondJellyfin(value: T
     contentType = ContentType.Application.Json,
 )
 
-internal suspend inline fun <reified T> ApplicationCall.receiveJellyfin(): T = decodeJellyfin(receiveText())
+// Jellyfin's request bodies are a few hundred bytes; sign-in takes one before any password is checked.
+private const val MAX_BODY_BYTES = 64 * 1024L
+
+internal suspend inline fun <reified T> ApplicationCall.receiveJellyfin(): T =
+    decodeJellyfin(receiveChannel().readSmallText())
+
+/** The body as text, refused with 413 past [MAX_BODY_BYTES] rather than read into memory whole. */
+internal suspend fun ByteReadChannel.readSmallText(): String {
+    val body = readRemaining(MAX_BODY_BYTES + 1).readByteArray()
+    if (body.size > MAX_BODY_BYTES) throw PayloadTooLargeException(MAX_BODY_BYTES)
+    return body.decodeToString()
+}
 
 /**
  * [text] read as a [T]. A body that does not parse is answered 400, without the body in the message: the server logs
