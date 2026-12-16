@@ -3,6 +3,8 @@ package nzbcast.jellyfin
 import nzbcast.api.NzbCore
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import nzbcast.api.Outcome
+import nzbcast.shared.MediaType
 import nzbcast.shared.PlayRequest
 import nzbcast.shared.PlayResult
 import nzbcast.shared.PlayTarget
@@ -25,7 +27,22 @@ class PickedStreams(private val core: NzbCore) {
 
     /** The stream id for [target], racing releases the way the TV does when none is held; null when none plays. */
     suspend fun streamId(target: PlayTarget): String? = lock.withLock {
-        heldPick(target)?.streamId ?: pick(PlayRequest(target))
+        heldPick(target)?.streamId ?: pick(
+            PlayRequest(
+                target = target,
+                preferredSourceId = resumeSourceId(target),
+            ),
+        )
+    }
+
+    /** The release [target]'s resume point was saved on, so resuming after a restart plays the same one. */
+    private suspend fun resumeSourceId(target: PlayTarget): String? {
+        val [type, tmdbId] = when (target) {
+            is PlayTarget.Movie -> MediaType.MOVIE to target.tmdbId
+            is PlayTarget.Episode -> MediaType.SHOW to target.tmdbId
+        }
+        val resume = (core.detail(type = type, tmdbId = tmdbId) as? Outcome.Ok)?.value?.resume
+        return resume?.takeIf { it.target == target }?.sourceId
     }
 
     /**
