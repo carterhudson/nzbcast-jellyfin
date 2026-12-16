@@ -26,7 +26,12 @@ internal fun Route.systemRoutes(core: NzbCore) {
     get("/Users/Public") { call.respondJellyfin(listOf(user())) }
     post("/Users/AuthenticateByName") {
         val password = call.receiveJellyfin<AuthenticateUserByName>().pw.orEmpty()
-        val token = core.signIn(password) ?: return@post call.respond(HttpStatusCode.Unauthorized)
+        val token = core.signIn(password)
+        if (token == null) {
+            // The length only, never the password, so a client sending something else shows in the log.
+            println("Jellyfin sign-in refused: wrong password, ${password.length} characters")
+            return@post call.respond(HttpStatusCode.Unauthorized)
+        }
         call.respondJellyfin(
             AuthenticationResult(
                 user = user(),

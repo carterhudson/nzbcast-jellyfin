@@ -5,6 +5,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.application.install
+import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -30,7 +31,10 @@ internal fun Route.signInRequired(core: NzbCore) {
         createRouteScopedPlugin("SignInRequired") {
             onCall { call ->
                 if (isPublicPath(call.request.path())) return@onCall
-                if (core.isSignedIn(jellyfinToken(call.request.headers, call.request.queryParameters))) return@onCall
+                val token = jellyfinToken(call.request.headers, call.request.queryParameters)
+                if (core.isSignedIn(token)) return@onCall
+                val reason = if (token == null) "no token" else "a token from an old sign-in"
+                println("Jellyfin request refused, $reason: ${call.request.httpMethod.value} ${call.request.path()}")
                 call.respond(HttpStatusCode.Unauthorized)
             }
         },
