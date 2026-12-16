@@ -41,19 +41,18 @@ And some things a real Jellyfin server does that this doesn't, at least not yet:
 
 - **Transcoding.** Releases play as they are, usually MKV with HEVC video and surround audio, so the player has to
   handle them. Swiftfin's does. Browsers don't, which is why the web app is out for now.
-- **Accounts.** Any name signs in, with the server's password if you set one, and everyone shares one watch history
-  and one list.
+- **Accounts.** Any name signs in, with the server's password, and everyone shares one watch history and one list.
 - **Local media.** Everything comes from Usenet, browsed through TMDB. Your own files, music, photos and live TV
   aren't part of it, and probably never will be; a real Jellyfin server already does that well.
 
-Want another app supported? Open an issue. Requests the server doesn't answer show up in its log at `/logs` as
-`Jellyfin API not answered: ...`; pasting those in helps a lot.
+Want another app supported? Open an issue. Requests the server doesn't answer show up in its log as
+`Jellyfin API not answered: ...`; download the log from `/logs.txt` and paste those lines in, it helps a lot.
 
 ## Keep it at home
 
-Out of the box, NzbCast has no password. Anyone who can reach it can browse, play, change your settings, read the
-logs, and stream on your Usenet account. Set a password on the settings page (`NZBCAST_PASSWORD` in server.env) and
-Jellyfin apps will ask for it when they sign in. The settings page and logs ask for it too, with any user name.
+The first time you open the settings page, it asks you to set a password, and until you do, it's the only thing the
+server answers: no browsing, no playing, no logs. After that, Jellyfin apps ask for the password when they sign in,
+and the settings page and logs ask for it too, with any user name. It lives in server.env as `NZBCAST_PASSWORD`.
 
 Even with a password, keep it on your home network and don't forward its port to the internet. It speaks plain HTTP,
 so that password crosses the network unencrypted. If you want it away from home, put it behind a VPN like Tailscale
@@ -86,9 +85,9 @@ provider you pay for. What you stream is on you, so follow the laws where you li
 
    Run it again to update. Settings, watch progress and My List are kept. To remove NzbCast, run `uninstall.sh`
    from the same release; `--purge` also deletes settings and the library.
-3. Fill in the settings at http://nzbcast.local/settings.
-4. In Swiftfin, add the server `http://nzbcast.local/jellyfin` and sign in with any name, and the password if you
-   set one.
+3. Open http://nzbcast.local/settings, set a password, then fill in the settings.
+4. In Swiftfin, connect to the server `http://nzbcast.local/jellyfin`. Sign in with any user name and the password
+   from step 3.
 
 The settings form writes `/etc/nzbcast/server.env` (`~/.config/nzbcast/server.env` when the server runs as a user,
 as on a TV box or a computer). You can also edit it by hand:
@@ -107,8 +106,10 @@ USENET_CONNECTIONS=20      # optional, default 20
 USENET_BLOCK_1_HOST=...    # optional block account, asked for articles the provider is missing; also _PORT,
                            # _USER, _PASS and _CONNECTIONS. Number more of them _2, _3 and so on.
 OMDB_API_KEY=...           # optional
-NZBCAST_PASSWORD=...       # optional; apps, the settings page and the logs ask for it
+NZBCAST_PASSWORD=...       # apps, the settings page and the logs ask for it; the settings page sets it first
 NZBCAST_LANGUAGE=en        # optional, audio language; leave it out for each title's original language
+NZBCAST_SUBTITLE_LANGUAGE=en  # optional, subtitle language, shown when the audio is in another language
+NZBCAST_SUBTITLES=always   # optional, show those subtitles even when the audio is in your language
 ```
 
 Watch progress, My List and failed releases are stored in `/var/lib/nzbcast/library.db`
