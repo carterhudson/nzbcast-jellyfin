@@ -204,31 +204,42 @@ internal fun Route.browseRoutes(
         get(path) {
             val itemId = call.parameters["itemId"].orEmpty()
             val kind = call.parameters["kind"].orEmpty()
-            val url = images.get(itemId, kind) ?: core.titleImage(itemId, kind)
-                ?: return@get call.respond(HttpStatusCode.NotFound)
+            val url = core.imageUrl(
+                itemId = itemId,
+                kind = kind,
+                signedIn = core.isSignedIn(jellyfinToken(call.request.headers, call.request.queryParameters)),
+                items = items,
+                images = images,
+            ) ?: return@get call.respond(HttpStatusCode.NotFound)
             val width = (call.query("MaxWidth") ?: call.query("FillWidth"))?.toIntOrNull()
             call.respondRedirect(url.sizedFor(width))
         }
     }
 }
 
-/** A show's or movie's picture not yet remembered, as when a client opens one it has not listed this run. */
-private suspend fun NzbCore.titleImage(
+/**
+ * The address of an item's picture: remembered from a list, or for a signed-in client looked up on TMDB, as when it
+ * opens a show or movie not listed since the server started. Pictures need no token, so made-up ids from anyone else
+ * spend no TMDB calls.
+ */
+internal suspend fun NzbCore.imageUrl(
     itemId: String,
     kind: String,
+    signedIn: Boolean,
+    items: JellyfinItems,
+    images: ItemImages,
 ): String? {
-    val [type, tmdbId] = when (val ref = itemRef(itemId)) {
-        is ItemRef.Series -> MediaType.SHOW to ref.tmdbId
-        is ItemRef.Movie -> MediaType.MOVIE to ref.tmdbId
+    images.get(itemId, kind)?.let { return it }
+    if (!signedIn) return null
+    // Building the item remembers its pictures.
+    when (val ref = itemRef(itemId)) {
+        is ItemRef.Series -> (detail(type = MediaType.SHOW, tmdbId = ref.tmdbId) as? Outcome.Ok)?.value
+            ?.let { items.series(it) }
+        is ItemRef.Movie -> (detail(type = MediaType.MOVIE, tmdbId = ref.tmdbId) as? Outcome.Ok)?.value
+            ?.let { items.movie(it) }
         else -> return null
     }
-    val show = (detail(type = type, tmdbId = tmdbId) as? Outcome.Ok)?.value ?: return null
-    return when (kind) {
-        "Primary" -> show.summary.posterUrl
-        "Backdrop" -> show.backdropUrl
-        "Logo" -> show.logoUrl
-        else -> null
-    }
+    return images.get(itemId, kind)
 }
 
 /** The item matching [isCurrent] with the ones either side of it; empty when none matches. */
