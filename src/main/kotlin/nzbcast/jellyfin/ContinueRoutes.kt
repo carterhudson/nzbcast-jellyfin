@@ -58,7 +58,7 @@ internal fun Route.continueRoutes(
             .awaitAll()
             .filterNotNull()
             .filter { ((it.userData?.playbackPositionTicks ?: 0) > 0) == started }
-        BaseItemDtoQueryResult(found.take(query("Limit")?.toIntOrNull() ?: found.size))
+        BaseItemDtoQueryResult(found.take(limit() ?: found.size))
     }
 
     get("/UserItems/Resume") { call.respondJellyfin(call.nextUp(started = true)) }

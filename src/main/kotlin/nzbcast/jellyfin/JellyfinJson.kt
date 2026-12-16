@@ -29,6 +29,15 @@ internal suspend inline fun <reified T> ApplicationCall.receiveJellyfin(): T =
 internal fun ApplicationCall.query(name: String): String? =
     request.queryParameters.entries().firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
 
+/** The Limit parameter; null when missing or not a number. */
+internal fun ApplicationCall.limit(): Int? = query("Limit").toCountOrNull()
+
+/** The StartIndex parameter; 0 when missing or not a number. */
+internal fun ApplicationCall.startIndex(): Int = query("StartIndex").toCountOrNull() ?: 0
+
+/** A count such as Limit or StartIndex: null when it is not a number, and never below zero. */
+internal fun String?.toCountOrNull(): Int? = this?.toIntOrNull()?.coerceAtLeast(0)
+
 /** Every value of a list parameter, sent repeated (`a=1&a=2`) or comma separated (`a=1,2`). */
 internal fun ApplicationCall.queryValues(name: String): List<String> = request.queryParameters.entries()
     .filter { it.key.equals(name, ignoreCase = true) }

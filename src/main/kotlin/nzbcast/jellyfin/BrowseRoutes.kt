@@ -121,7 +121,7 @@ internal fun Route.browseRoutes(
                 parent is ItemRef.Series && "Episode" in types -> call.episodes(
                     tmdbId = parent.tmdbId,
                     seasons = null,
-                    enough = (call.query("StartIndex")?.toIntOrNull() ?: 0) + (call.limit() ?: Int.MAX_VALUE / 2),
+                    enough = call.startIndex() + (call.limit() ?: Int.MAX_VALUE / 2),
                 ) ?: return@get
                 else -> when (parent) {
                     is ItemRef.Series -> call.seasons(parent.tmdbId) ?: return@get
@@ -231,8 +231,6 @@ private suspend fun NzbCore.titleImage(
     }
 }
 
-private fun ApplicationCall.limit(): Int? = query("Limit")?.toIntOrNull()
-
 /** The item matching [isCurrent] with the ones either side of it; empty when none matches. */
 internal fun <T> List<T>.around(isCurrent: (T) -> Boolean): List<T> {
     val index = indexOfFirst(isCurrent)
@@ -241,13 +239,18 @@ internal fun <T> List<T>.around(isCurrent: (T) -> Boolean): List<T> {
 }
 
 /** The part of [this] the client asked for with StartIndex and Limit. */
-private fun List<BaseItemDto>.page(call: ApplicationCall): BaseItemDtoQueryResult {
-    val start = call.query("StartIndex")?.toIntOrNull() ?: 0
-    return BaseItemDtoQueryResult(
-        items = drop(start).take(call.limit() ?: size),
-        totalRecordCount = size,
-        startIndex = start,
-    )
-}
+private fun List<BaseItemDto>.page(call: ApplicationCall): BaseItemDtoQueryResult = page(
+    startIndex = call.startIndex(),
+    limit = call.limit(),
+)
+
+internal fun List<BaseItemDto>.page(
+    startIndex: Int,
+    limit: Int?,
+): BaseItemDtoQueryResult = BaseItemDtoQueryResult(
+    items = drop(startIndex).take(limit ?: size),
+    totalRecordCount = size,
+    startIndex = startIndex,
+)
 
 private fun <T> Outcome<List<T>>.orEmpty(): List<T> = (this as? Outcome.Ok)?.value.orEmpty()
