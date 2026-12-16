@@ -41,7 +41,7 @@ main() {
 
     step "Downloading NzbCast from $download"
     for part in server deploy; do
-        curl -fsSL "$download/nzbcast-$part.tar.gz" | tar xz -C "$WORK"
+        curl -fsSL "$download/nzbcast-$part.tar.gz" | tar xz --no-same-owner -C "$WORK"
     done
 
     install_server
