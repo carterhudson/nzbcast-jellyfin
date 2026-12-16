@@ -158,7 +158,8 @@ private fun ProbedMedia.toSource(
                 index = track.index,
                 codec = track.codec,
                 language = track.language,
-                displayTitle = listOfNotNull(track.language, track.codec.uppercase()).joinToString(" "),
+                title = track.title,
+                displayTitle = listOfNotNull(track.language, track.title, track.codec.uppercase()).joinToString(" "),
                 isDefault = track.index == tracks.audioIndex,
             )
         } + subtitles.map { track ->
@@ -167,9 +168,10 @@ private fun ProbedMedia.toSource(
                 index = track.index,
                 codec = track.codec,
                 language = track.language,
+                title = track.title,
                 displayTitle = listOfNotNull(
                     track.language,
-                    "Forced".takeIf { track.forced },
+                    track.title ?: "Forced".takeIf { track.forced },
                     track.codec.uppercase(),
                 ).joinToString(" "),
                 isDefault = track.index == tracks.subtitleIndex,
