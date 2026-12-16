@@ -123,10 +123,10 @@ internal fun Route.browseRoutes(
                 )
                 else -> when (parent) {
                     is ItemRef.Series -> call.seasons(parent.tmdbId) ?: return@get
-                is ItemRef.Season -> call.episodes(
-                    tmdbId = parent.tmdbId,
-                    seasons = listOf(parent.season),
-                ) ?: return@get
+                    is ItemRef.Season -> call.episodes(
+                        tmdbId = parent.tmdbId,
+                        seasons = listOf(parent.season),
+                    ) ?: return@get
                     else -> emptyList()
                 }
             }
