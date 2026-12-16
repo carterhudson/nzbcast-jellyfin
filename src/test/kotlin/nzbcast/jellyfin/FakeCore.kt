@@ -136,7 +136,7 @@ internal class FakeCore : NzbCore {
 
     override fun streamPath(streamId: String): String = "/stream/$streamId"
 
-    override fun signIn(password: String): String? = null
+    override suspend fun signIn(password: String): String? = null
 
     override fun isSignedIn(token: String?): Boolean = token != null
 }
