@@ -30,10 +30,9 @@ internal class JellyfinItems(private val images: ItemImages) {
         collectionType = "movies",
     )
 
-    /** A movie in a list: what TMDB's list gives, with how far the viewer got when the TV's progress says. */
+    /** A movie in a list: what TMDB's list gives. */
     fun movie(title: TitleSummary): BaseItemDto {
         val id = ItemRef.Movie(title.tmdbId).id()
-        val fraction = title.progress?.fraction?.toDouble() ?: 0.0
         return BaseItemDto(
             name = title.name,
             id = id,
@@ -43,12 +42,8 @@ internal class JellyfinItems(private val images: ItemImages) {
             parentId = ItemRef.MoviesView.id(),
             productionYear = title.year,
             imageTags = listOfNotNull(images.put(id, "Primary", title.posterUrl)?.let { "Primary" to it }).toMap(),
-            backdropImageTags = listOfNotNull(images.put(id, "Backdrop", title.backdropUrl)),
             primaryImageAspectRatio = POSTER_ASPECT_RATIO,
-            userData = UserItemDataDto(
-                key = id,
-                playedPercentage = fraction * 100,
-            ),
+            userData = UserItemDataDto(key = id),
             mediaSources = listOf(
                 placeholderSource(
                     id = id,
@@ -100,7 +95,6 @@ internal class JellyfinItems(private val images: ItemImages) {
             parentId = ItemRef.ShowsView.id(),
             productionYear = title.year,
             imageTags = listOfNotNull(images.put(id, "Primary", title.posterUrl)?.let { "Primary" to it }).toMap(),
-            backdropImageTags = listOfNotNull(images.put(id, "Backdrop", title.backdropUrl)),
             primaryImageAspectRatio = POSTER_ASPECT_RATIO,
             userData = UserItemDataDto(key = id),
         )
