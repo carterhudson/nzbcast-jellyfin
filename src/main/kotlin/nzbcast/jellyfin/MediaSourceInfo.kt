@@ -11,7 +11,8 @@ internal data class MediaSourceInfo(
     val runTimeTicks: Long?,
     val mediaStreams: List<MediaStream>,
     val defaultAudioStreamIndex: Int?,
-    val defaultSubtitleStreamIndex: Int = -1,
+    /** Left out until a release is probed: Swiftfin keeps the first default it sees, and -1 would mean off. */
+    val defaultSubtitleStreamIndex: Int? = null,
     val directStreamUrl: String,
     val protocol: String = "File",
     val type: String = "Default",
