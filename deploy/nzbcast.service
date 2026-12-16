@@ -12,6 +12,12 @@ ExecStart=/opt/nzbcast/server/bin/server
 # Saving settings exits the server; this starts it again with the new values.
 Restart=always
 RestartSec=3
+# The server writes only its settings and its library; the rest of the system is read-only to it.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/etc/nzbcast /var/lib/nzbcast
 
 [Install]
 WantedBy=multi-user.target
