@@ -20,48 +20,67 @@ internal fun Route.continueRoutes(
     core: NzbCore,
     items: JellyfinItems,
 ) {
-    suspend fun nextEpisode(tmdbId: Int): BaseItemDto? {
-        val show = (core.detail(type = MediaType.SHOW, tmdbId = tmdbId) as? Outcome.Ok)?.value ?: return null
-        val target = show.resume?.target as? PlayTarget.Episode ?: return null
-        val episodes = core.episodes(
-            tmdbId = tmdbId,
-            season = target.season,
+    suspend fun ApplicationCall.nextUp(started: Boolean): BaseItemDtoQueryResult {
+        val found = core.continueItems(
+            items = items,
+            only = (query("SeriesId") ?: query("ParentId"))?.let(::itemRef),
+            started = started,
         )
-        val episode = (episodes as? Outcome.Ok)?.value?.firstOrNull { it.number == target.episode } ?: return null
-        return items.episode(show, episode)
-    }
-
-    suspend fun movie(tmdbId: Int): BaseItemDto? =
-        (core.detail(type = MediaType.MOVIE, tmdbId = tmdbId) as? Outcome.Ok)?.value?.let(items::movie)
-
-    /** What each title in Continue watching plays next; movies only when [started], as Next Up is for shows. */
-    suspend fun ApplicationCall.nextUp(started: Boolean): BaseItemDtoQueryResult = coroutineScope {
-        val only = (query("SeriesId") ?: query("ParentId"))?.let(::itemRef)
-        val found = core.continueWatching()
-            .filter { title ->
-                when (only) {
-                    null -> title.type == MediaType.SHOW || started
-                    is ItemRef.Series -> title.type == MediaType.SHOW && title.tmdbId == only.tmdbId
-                    ItemRef.ShowsView -> title.type == MediaType.SHOW
-                    ItemRef.MoviesView -> title.type == MediaType.MOVIE && started
-                    else -> false
-                }
-            }
-            .map { title ->
-                async {
-                    when (title.type) {
-                        MediaType.SHOW -> nextEpisode(title.tmdbId)
-                        MediaType.MOVIE -> movie(title.tmdbId)
-                    }
-                }
-            }
-            .awaitAll()
-            .filterNotNull()
-            .filter { ((it.userData?.playbackPositionTicks ?: 0) > 0) == started }
-        BaseItemDtoQueryResult(found.take(limit() ?: found.size))
+        return BaseItemDtoQueryResult(found.take(limit() ?: found.size))
     }
 
     get("/UserItems/Resume") { call.respondJellyfin(call.nextUp(started = true)) }
     get("/Users/{userId}/Items/Resume") { call.respondJellyfin(call.nextUp(started = true)) }
     get("/Shows/NextUp") { call.respondJellyfin(call.nextUp(started = false)) }
+}
+
+/**
+ * What each title in Continue watching plays next, for [only] a show or a view when given: those started when
+ * [started] (Resume), the rest otherwise (Next Up, which is for shows only).
+ */
+internal suspend fun NzbCore.continueItems(
+    items: JellyfinItems,
+    only: ItemRef?,
+    started: Boolean,
+): List<BaseItemDto> = coroutineScope {
+    continueWatching()
+        .filter { title ->
+            when (only) {
+                null -> title.type == MediaType.SHOW || started
+                is ItemRef.Series -> title.type == MediaType.SHOW && title.tmdbId == only.tmdbId
+                ItemRef.ShowsView -> title.type == MediaType.SHOW
+                ItemRef.MoviesView -> title.type == MediaType.MOVIE && started
+                else -> false
+            }
+        }
+        .map { title ->
+            async {
+                when (title.type) {
+                    MediaType.SHOW -> nextEpisode(
+                        tmdbId = title.tmdbId,
+                        items = items,
+                    )
+                    MediaType.MOVIE -> (detail(type = MediaType.MOVIE, tmdbId = title.tmdbId) as? Outcome.Ok)
+                        ?.value
+                        ?.let { items.movie(it) }
+                }
+            }
+        }
+        .awaitAll()
+        .filterNotNull()
+        .filter { ((it.userData?.playbackPositionTicks ?: 0) > 0) == started }
+}
+
+private suspend fun NzbCore.nextEpisode(
+    tmdbId: Int,
+    items: JellyfinItems,
+): BaseItemDto? {
+    val show = (detail(type = MediaType.SHOW, tmdbId = tmdbId) as? Outcome.Ok)?.value ?: return null
+    val target = show.resume?.target as? PlayTarget.Episode ?: return null
+    val episodes = episodes(
+        tmdbId = tmdbId,
+        season = target.season,
+    )
+    val episode = (episodes as? Outcome.Ok)?.value?.firstOrNull { it.number == target.episode } ?: return null
+    return items.episode(show, episode)
 }
