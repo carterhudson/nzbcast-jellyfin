@@ -1,7 +1,7 @@
 #!/bin/bash
-# Build the app and copy it to the box, where it runs as user unit nzbcast-server. Usage: ./deploy.sh [user@host]
+# Build the app and copy it to the box, where it runs as user unit nzbcast-server. Usage: ./deploy.sh user@host
 set -euo pipefail
-HOST=${1:-kiosk@192.168.4.141}
+HOST=${1:?Usage: ./deploy.sh user@host}
 cd "$(dirname "$0")"
 # `./gradlew deploy` builds first and sets SKIP_BUILD, so Gradle is not started again from inside itself.
 [ -n "${SKIP_BUILD:-}" ] || ./gradlew -q installDist

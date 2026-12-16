@@ -21,10 +21,10 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
-// Builds the app, then copies it to the box with deploy.sh. Another host: ./gradlew deploy -Phost=user@host
+// Builds the app, then copies it to the box with deploy.sh: ./gradlew deploy -Phost=user@host
 tasks.register<Exec>("deploy") {
     group = "distribution"
-    description = "Builds the app and deploys it to the box with deploy.sh."
+    description = "Builds the app and deploys it to the box with deploy.sh (-Phost=user@host)."
     dependsOn(tasks.installDist)
     environment("SKIP_BUILD", "1")
     commandLine(listOfNotNull("./deploy.sh", providers.gradleProperty("host").orNull))

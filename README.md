@@ -124,8 +124,7 @@ then:
 ./gradlew run                # run on this computer; set the variables above in the environment first
 ```
 
-`./deploy.sh [user@host]` copies a build to a box over SSH and restarts it there as user unit `nzbcast-server`
-(default `kiosk@192.168.4.141`).
+`./deploy.sh user@host` copies a build to a box over SSH and restarts it there as user unit `nzbcast-server`.
 
 ## AI disclosure
 

@@ -56,8 +56,8 @@ The server and user ids are fixed (`JellyfinServer`), since there is one server 
 ```bash
 ./gradlew test                          # tests
 ./gradlew run                           # run locally; set the variables from the server's Settings.kt first
-./gradlew deploy [-Phost=user@host]     # build, then deploy.sh: copy the app to the box (default kiosk@192.168.4.141)
-./deploy.sh [user@host]                 # the same without Gradle in front; restarts nzbcast-server
+./gradlew deploy -Phost=user@host       # build, then deploy.sh: copy the app to the box
+./deploy.sh user@host                   # the same without Gradle in front; restarts nzbcast-server
 git tag vX.Y.Z && git push origin vX.Y.Z  # GitHub release: archives, install.sh and uninstall.sh
 ```
 
