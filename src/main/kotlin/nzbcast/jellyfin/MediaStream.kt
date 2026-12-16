@@ -12,4 +12,5 @@ internal data class MediaStream(
     val displayTitle: String? = null,
     val isDefault: Boolean = false,
     val isExternal: Boolean = false,
+    val isForced: Boolean = false,
 )

@@ -101,7 +101,7 @@ USENET_CONNECTIONS=20      # optional, default 20
 USENET_BLOCK_1_HOST=...    # optional block account, asked for articles the provider is missing; also _PORT,
                            # _USER, _PASS and _CONNECTIONS. Number more of them _2, _3 and so on.
 OMDB_API_KEY=...           # optional
-NZBCAST_LANGUAGE=en        # optional, preferred audio language
+NZBCAST_LANGUAGE=en        # optional, audio language; leave it out for each title's original language
 ```
 
 Watch progress, My List and failed releases are stored in `/var/lib/nzbcast/library.db`

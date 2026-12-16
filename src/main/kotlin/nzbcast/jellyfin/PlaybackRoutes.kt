@@ -2,6 +2,7 @@ package nzbcast.jellyfin
 
 import nzbcast.api.NzbCore
 import nzbcast.api.ProbedMedia
+import nzbcast.api.TrackChoice
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -20,7 +21,7 @@ import nzbcast.shared.ProgressReport
 
 private const val TICKS_PER_SECOND = 10_000_000L
 private const val MAX_BITRATE_TEST_BYTES = 20_000_000
-private const val MAX_UNREADABLE_RELEASES = 3
+private const val MAX_REJECTED_RELEASES = 5
 
 /**
  * Playing an episode or a movie. PlaybackInfo picks a release the way the TV does and describes its tracks; the client
@@ -32,18 +33,30 @@ internal fun Route.playbackRoutes(core: NzbCore) {
     suspend fun ApplicationCall.playbackInfo() {
         val itemId = parameters["itemId"].orEmpty()
         val target = itemRef(itemId)?.playTarget() ?: return respond(HttpStatusCode.NotFound)
+        suspend fun tracks(media: ProbedMedia?) = media?.let { core.chooseTracks(target = target, media = it) }
+
         var streamId = picked.streamId(target) ?: return respond(HttpStatusCode.NotFound)
         var media = core.probe(streamId)
-        // A release ffprobe cannot read is marked failed and the next one tried, a few times at most.
-        repeat(MAX_UNREADABLE_RELEASES) {
-            if (media != null) return@repeat
+        var tracks = tracks(media)
+        // A release ffprobe cannot read, or without the audio and subtitles the settings ask for, is marked failed and
+        // the next one tried, a few times at most.
+        repeat(MAX_REJECTED_RELEASES) {
+            if (tracks != null) return@repeat
+            if (media != null) println("Stream $streamId lacks the audio or subtitle language wanted; trying another")
             streamId = picked.replace(target) ?: return respond(HttpStatusCode.NotFound)
             media = core.probe(streamId)
+            tracks = tracks(media)
         }
         val probed = media ?: return respond(HttpStatusCode.NotFound)
+        val choice = tracks ?: return respond(HttpStatusCode.NotFound)
         respondJellyfin(
             PlaybackInfoResponse(
-                mediaSources = listOf(probed.toSource(itemId)),
+                mediaSources = listOf(
+                    probed.toSource(
+                        itemId = itemId,
+                        tracks = choice,
+                    ),
+                ),
                 playSessionId = streamId,
             ),
         )
@@ -118,7 +131,10 @@ private fun ItemRef.playTarget(): PlayTarget? = when (this) {
     else -> null
 }
 
-private fun ProbedMedia.toSource(itemId: String): MediaSourceInfo {
+private fun ProbedMedia.toSource(
+    itemId: String,
+    tracks: TrackChoice,
+): MediaSourceInfo {
     val container = when {
         "matroska" in container -> "mkv"
         "mp4" in container -> "mp4"
@@ -136,17 +152,33 @@ private fun ProbedMedia.toSource(itemId: String): MediaSourceInfo {
                 codec = video.codec,
                 isDefault = true,
             ),
-        ) + audio.mapIndexed { position, track ->
+        ) + audio.map { track ->
             MediaStream(
                 type = "Audio",
                 index = track.index,
                 codec = track.codec,
                 language = track.language,
                 displayTitle = listOfNotNull(track.language, track.codec.uppercase()).joinToString(" "),
-                isDefault = position == 0,
+                isDefault = track.index == tracks.audioIndex,
+            )
+        } + subtitles.map { track ->
+            MediaStream(
+                type = "Subtitle",
+                index = track.index,
+                codec = track.codec,
+                language = track.language,
+                displayTitle = listOfNotNull(
+                    track.language,
+                    "Forced".takeIf { track.forced },
+                    track.codec.uppercase(),
+                ).joinToString(" "),
+                isDefault = track.index == tracks.subtitleIndex,
+                isForced = track.forced,
             )
         },
-        defaultAudioStreamIndex = audio.firstOrNull()?.index,
+        defaultAudioStreamIndex = tracks.audioIndex,
+        // Jellyfin's -1 starts with subtitles off.
+        defaultSubtitleStreamIndex = tracks.subtitleIndex ?: -1,
         directStreamUrl = "/jellyfin/Videos/$itemId/stream.$container?static=true",
     )
 }

@@ -11,6 +11,7 @@ internal data class MediaSourceInfo(
     val runTimeTicks: Long?,
     val mediaStreams: List<MediaStream>,
     val defaultAudioStreamIndex: Int?,
+    val defaultSubtitleStreamIndex: Int = -1,
     val directStreamUrl: String,
     val protocol: String = "File",
     val type: String = "Default",
