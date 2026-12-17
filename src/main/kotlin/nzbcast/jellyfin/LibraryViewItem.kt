@@ -12,7 +12,7 @@ internal data class LibraryViewItem(
     val collectionType: CollectionType,
     override val serverId: String = JellyfinServer.ID,
     override val isFolder: Boolean = true,
-    override val locationType: LocationType = LocationType.REMOTE,
+    override val locationType: LocationType = LocationType.FILE_SYSTEM,
 ) : JellyfinItem {
     override val userData: UserItemDataDto? get() = null
     override val kind: BaseItemKind get() = BaseItemKind.COLLECTION_FOLDER

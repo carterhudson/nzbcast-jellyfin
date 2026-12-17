@@ -22,4 +22,8 @@ internal data class MediaSourceInfo(
     val supportsTranscoding: Boolean = false,
     val requiresOpening: Boolean = false,
     val requiresClosing: Boolean = false,
+    val path: String? = null,
+    val size: Long? = null,
+    val bitrate: Long? = null,
+    val supportsProbing: Boolean = true,
 )

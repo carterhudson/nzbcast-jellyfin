@@ -18,7 +18,7 @@ class JellyfinEnumsTest {
         )
         assertTrue(""""Type":"CollectionFolder"""" in viewJson, viewJson)
         assertTrue(""""CollectionType":"tvshows"""" in viewJson, viewJson)
-        assertTrue(""""LocationType":"Remote"""" in viewJson, viewJson)
+        assertTrue(""""LocationType":"FileSystem"""" in viewJson, viewJson)
         assertFalse(""""UserData"""" in viewJson, viewJson)
         assertFalse(""""MediaSources"""" in viewJson, viewJson)
 
@@ -28,11 +28,13 @@ class JellyfinEnumsTest {
                     MovieItem(
                         id = "movie-1",
                         name = "Movie",
+                        providerIds = mapOf(ProviderId.TMDB to "42"),
                         imageTags = mapOf(ImageType.PRIMARY to "tag1"),
                     ),
                     SeriesItem(
                         id = "series-1",
                         name = "Series",
+                        providerIds = mapOf(ProviderId.TMDB to "99"),
                     ),
                     SeasonItem(
                         id = "season-1",
@@ -57,8 +59,11 @@ class JellyfinEnumsTest {
             ),
         )
         assertTrue(""""Type":"Movie"""" in pageJson, pageJson)
+        assertTrue(""""ProviderIds":{"Tmdb":"42"}""" in pageJson, pageJson)
+        assertTrue(""""Container":"mkv"""" in pageJson, pageJson)
         assertTrue(""""ImageTags":{"Primary":"tag1"}""" in pageJson, pageJson)
         assertTrue(""""Type":"Series"""" in pageJson, pageJson)
+        assertTrue(""""ProviderIds":{"Tmdb":"99"}""" in pageJson, pageJson)
         assertTrue(""""Type":"Season"""" in pageJson, pageJson)
         assertTrue(""""Type":"Episode"""" in pageJson, pageJson)
     }

@@ -51,11 +51,15 @@ internal fun TitleDetail.toJellyfinItem(images: ItemImages): JellyfinItem = when
     MediaType.SHOW -> toSeriesItem(images)
 }
 
+internal fun String.safePathPart(): String =
+    replace(Regex("""[/\\:*?"<>|]"""), " ").trim().ifEmpty { "Item" }
+
 /** Set on playable items so clients offer playback; PlaybackInfo describes the real file once one is picked. */
 internal fun placeholderSource(
     id: String,
     name: String,
     runTimeTicks: Long?,
+    path: String? = null,
 ) = MediaSourceInfo(
     id = id,
     name = name,
@@ -64,4 +68,5 @@ internal fun placeholderSource(
     mediaStreams = emptyList(),
     defaultAudioStreamIndex = null,
     directStreamUrl = "/Videos/$id/stream.mkv?static=true",
+    path = path,
 )

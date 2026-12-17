@@ -6,6 +6,7 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
+import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import nzbcast.api.Outcome
 import nzbcast.shared.MediaType
@@ -91,6 +92,17 @@ internal fun Route.userDataRoutes(
     for (path in listOf("/UserPlayedItems/{itemId}", "/Users/{userId}/PlayedItems/{itemId}")) {
         post(path) { call.respondMarks { setPlayed(it, played = true) } }
         delete(path) { call.respondMarks { setPlayed(it, played = false) } }
+    }
+    for (path in listOf("/UserItems/{itemId}/UserData", "/Users/{userId}/Items/{itemId}/UserData")) {
+        get(path) {
+            val ref = itemRef(call.parameters["itemId"].orEmpty())
+                ?: return@get call.respond(HttpStatusCode.NotFound)
+            val marks = core.userData(
+                ref = ref,
+                images = images,
+            ) ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
+            call.respondJellyfin(marks)
+        }
     }
     // Jellyfin's general change. A position of zero with no other change is how clients drop an item from Resume:
     // here it hides the title from Continue watching, as the TV's remove does, until it is played again.

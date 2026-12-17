@@ -18,7 +18,7 @@ internal data class SeasonItem(
     val childCount: Int,
     override val isFolder: Boolean = true,
     override val serverId: String = JellyfinServer.ID,
-    override val locationType: LocationType = LocationType.REMOTE,
+    override val locationType: LocationType = LocationType.FILE_SYSTEM,
     val imageTags: Map<ImageType, String> = emptyMap(),
     val seriesPrimaryImageTag: String? = null,
     val primaryImageAspectRatio: Double? = null,

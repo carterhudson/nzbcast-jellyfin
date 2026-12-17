@@ -20,7 +20,12 @@ internal data class MovieItem(
     val mediaType: JellyfinMediaType = JellyfinMediaType.VIDEO,
     override val isFolder: Boolean = false,
     override val serverId: String = JellyfinServer.ID,
-    override val locationType: LocationType = LocationType.REMOTE,
+    override val locationType: LocationType = LocationType.FILE_SYSTEM,
+    val container: String = "mkv",
+    val path: String? = null,
+    val providerIds: Map<String, String> = emptyMap(),
+    val canDelete: Boolean = false,
+    val canDownload: Boolean = false,
     val imageTags: Map<ImageType, String> = emptyMap(),
     val backdropImageTags: List<String> = emptyList(),
     val primaryImageAspectRatio: Double? = null,
@@ -34,10 +39,14 @@ internal data class MovieItem(
 /** Builds a [MovieItem] from a summary, remembering its poster in [images]. */
 internal fun TitleSummary.toMovieItem(images: ItemImages): MovieItem {
     val id = ItemRef.Movie(tmdbId).id()
+    val safeName = name.safePathPart()
+    val itemPath = "/Movies/$safeName/$safeName.mkv"
     return MovieItem(
         id = id,
         name = name,
         productionYear = year,
+        path = itemPath,
+        providerIds = mapOf(ProviderId.TMDB to tmdbId.toString()),
         imageTags = listOfNotNull(
             images.put(
                 itemId = id,
@@ -52,6 +61,7 @@ internal fun TitleSummary.toMovieItem(images: ItemImages): MovieItem {
                 id = id,
                 name = name,
                 runTimeTicks = null,
+                path = itemPath,
             ),
         ),
     )
@@ -60,9 +70,10 @@ internal fun TitleSummary.toMovieItem(images: ItemImages): MovieItem {
 /** Builds a [MovieItem] from full title details, remembering its artwork in [images]. */
 internal fun TitleDetail.toMovieItem(images: ItemImages): MovieItem {
     val id = ItemRef.Movie(summary.tmdbId).id()
+    val base = summary.toMovieItem(images)
     val runTimeTicks = runtimeMinutes?.let { it * TICKS_PER_MINUTE }
     val resumeSeconds = resume?.takeIf { it.target is PlayTarget.Movie }?.positionSeconds ?: 0.0
-    return summary.toMovieItem(images).copy(
+    return base.copy(
         overview = overview,
         genres = genres,
         runTimeTicks = runTimeTicks,
@@ -97,6 +108,7 @@ internal fun TitleDetail.toMovieItem(images: ItemImages): MovieItem {
                 id = id,
                 name = summary.name,
                 runTimeTicks = runTimeTicks,
+                path = base.path,
             ),
         ),
     )

@@ -20,7 +20,10 @@ internal data class SeriesItem(
     val childCount: Int? = null,
     override val isFolder: Boolean = true,
     override val serverId: String = JellyfinServer.ID,
-    override val locationType: LocationType = LocationType.REMOTE,
+    override val locationType: LocationType = LocationType.FILE_SYSTEM,
+    val providerIds: Map<String, String> = emptyMap(),
+    val canDelete: Boolean = false,
+    val canDownload: Boolean = false,
     val imageTags: Map<ImageType, String> = emptyMap(),
     val backdropImageTags: List<String> = emptyList(),
     val primaryImageAspectRatio: Double? = null,
@@ -36,6 +39,7 @@ internal fun TitleSummary.toSeriesItem(images: ItemImages): SeriesItem {
         id = id,
         name = name,
         productionYear = year,
+        providerIds = mapOf(ProviderId.TMDB to tmdbId.toString()),
         imageTags = listOfNotNull(
             images.put(
                 itemId = id,

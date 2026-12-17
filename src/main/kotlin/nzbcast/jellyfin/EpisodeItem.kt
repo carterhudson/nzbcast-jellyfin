@@ -24,7 +24,11 @@ internal data class EpisodeItem(
     val mediaType: JellyfinMediaType = JellyfinMediaType.VIDEO,
     override val isFolder: Boolean = false,
     override val serverId: String = JellyfinServer.ID,
-    override val locationType: LocationType = LocationType.REMOTE,
+    override val locationType: LocationType = LocationType.FILE_SYSTEM,
+    val container: String = "mkv",
+    val path: String? = null,
+    val canDelete: Boolean = false,
+    val canDownload: Boolean = false,
     val imageTags: Map<ImageType, String> = emptyMap(),
     val seriesPrimaryImageTag: String? = null,
     val parentBackdropItemId: String? = null,
@@ -54,6 +58,8 @@ internal fun EpisodeSummary.toJellyfinItem(
         episode = number,
     ).id()
     val runTimeTicks = runtimeMinutes?.let { it * TICKS_PER_MINUTE }
+    val showDir = show.summary.name.safePathPart()
+    val itemPath = "/Shows/$showDir/Season $season/S%02dE%02d.mkv".format(season, number)
     return EpisodeItem(
         id = id,
         name = name,
@@ -66,6 +72,7 @@ internal fun EpisodeSummary.toJellyfinItem(
         overview = overview,
         premiereDate = airDate?.let { "${it}T00:00:00.0000000Z" },
         runTimeTicks = runTimeTicks,
+        path = itemPath,
         imageTags = listOfNotNull(
             images.put(
                 itemId = id,
@@ -103,6 +110,7 @@ internal fun EpisodeSummary.toJellyfinItem(
                 id = id,
                 name = name,
                 runTimeTicks = runTimeTicks,
+                path = itemPath,
             ),
         ),
     )
