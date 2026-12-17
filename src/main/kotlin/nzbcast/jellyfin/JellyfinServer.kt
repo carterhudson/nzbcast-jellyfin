@@ -5,8 +5,8 @@ internal object JellyfinServer {
     const val ID = "6e7a62636173740000000000000000a1"
     const val NAME = "NzbCast"
 
-    /** The Jellyfin release whose API this follows; the one Swiftfin was seen working with. */
-    const val VERSION = "12.4.0"
+    /** A current Jellyfin 10.10 release whose API this follows. */
+    const val VERSION = "10.10.7"
     const val USER_ID = "6e7a62636173740000000000000000b2"
     const val USER_NAME = "NzbCast"
 }
