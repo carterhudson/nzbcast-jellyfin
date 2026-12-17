@@ -5,7 +5,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class PagingTest {
-    private val items = listOf("a", "b", "c").map { BaseItemDto(name = it, id = it, type = "Movie") }
+    private val items = listOf("a", "b", "c").map {
+        BaseItemDto(
+            name = it,
+            id = it,
+            type = BaseItemKind.MOVIE,
+        )
+    }
 
     @Test
     fun `a negative count reads as zero`() {

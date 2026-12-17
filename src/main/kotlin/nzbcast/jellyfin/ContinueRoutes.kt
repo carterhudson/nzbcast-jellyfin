@@ -23,7 +23,7 @@ internal fun Route.continueRoutes(
     suspend fun ApplicationCall.nextUp(started: Boolean): BaseItemDtoQueryResult {
         val found = core.continueItems(
             items = items,
-            only = (query("SeriesId") ?: query("ParentId"))?.let(::itemRef),
+            only = (query(JellyfinQuery.SERIES_ID) ?: query(JellyfinQuery.PARENT_ID))?.let(::itemRef),
             started = started,
         )
         return BaseItemDtoQueryResult(found.take(limit() ?: found.size))

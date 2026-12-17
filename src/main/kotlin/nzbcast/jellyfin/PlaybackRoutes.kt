@@ -95,7 +95,7 @@ internal fun Route.playbackRoutes(core: NzbCore) {
 
     // Clients time this download to choose a bitrate; capped so one request cannot ask for gigabytes.
     get("/Playback/BitrateTest") {
-        val size = (call.query("Size")?.toIntOrNull() ?: 0).coerceIn(0, MAX_BITRATE_TEST_BYTES)
+        val size = (call.query(JellyfinQuery.SIZE)?.toIntOrNull() ?: 0).coerceIn(0, MAX_BITRATE_TEST_BYTES)
         call.respondBytes(
             bytes = ByteArray(size),
             contentType = ContentType.Application.OctetStream,
@@ -151,14 +151,14 @@ private fun ProbedMedia.toSource(
         runTimeTicks = (durationSeconds * TICKS_PER_SECOND).toLong().takeIf { it > 0 },
         mediaStreams = listOf(
             MediaStream(
-                type = "Video",
+                type = MediaStreamType.VIDEO,
                 index = video.index,
                 codec = video.codec,
                 isDefault = true,
             ),
         ) + audio.map { track ->
             MediaStream(
-                type = "Audio",
+                type = MediaStreamType.AUDIO,
                 index = track.index,
                 codec = track.codec,
                 language = track.language,
@@ -168,7 +168,7 @@ private fun ProbedMedia.toSource(
             )
         } + subtitles.map { track ->
             MediaStream(
-                type = "Subtitle",
+                type = MediaStreamType.SUBTITLE,
                 index = track.index,
                 codec = track.codec,
                 language = track.language,

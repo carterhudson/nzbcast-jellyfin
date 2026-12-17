@@ -14,8 +14,8 @@ internal data class MediaSourceInfo(
     /** Left out until a release is probed: Swiftfin keeps the first default it sees, and -1 would mean off. */
     val defaultSubtitleStreamIndex: Int? = null,
     val directStreamUrl: String,
-    val protocol: String = "File",
-    val type: String = "Default",
+    val protocol: MediaProtocol = MediaProtocol.FILE,
+    val type: MediaSourceType = MediaSourceType.DEFAULT,
     val isRemote: Boolean = false,
     val supportsDirectPlay: Boolean = true,
     val supportsDirectStream: Boolean = true,

@@ -51,6 +51,11 @@ internal fun ApplicationCall.jellyfinAddress(): String =
 /** The DeviceId in the client's `Authorization: MediaBrowser ...` header, which names its session. */
 private fun ApplicationCall.deviceId(): String =
     request.headers[HttpHeaders.Authorization]
-        ?.let { mediaBrowserField(header = it, name = "DeviceId") }
+        ?.let {
+            mediaBrowserField(
+                header = it,
+                name = JellyfinHeader.DEVICE_ID_FIELD,
+            )
+        }
         ?.ifEmpty { null }
         ?: "nzbcast"

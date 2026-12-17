@@ -17,10 +17,13 @@ class ImageUrlTest {
     private val items = JellyfinItems(images)
     private val showId = ItemRef.Series(1).id()
 
-    private fun imageUrl(signedIn: Boolean) = runBlocking {
+    private fun imageUrl(
+        signedIn: Boolean,
+        kind: String = "Primary",
+    ) = runBlocking {
         core.imageUrl(
             itemId = showId,
-            kind = "Primary",
+            kind = kind,
             signedIn = signedIn,
             items = items,
             images = images,
@@ -38,5 +41,23 @@ class ImageUrlTest {
         assertEquals("https://image.example/1.jpg", imageUrl(signedIn = true))
         assertEquals("https://image.example/1.jpg", imageUrl(signedIn = false))
         assertEquals(1, core.detailCalls.size)
+    }
+
+    @Test
+    fun `matches image kinds regardless of case and ignores unknown kinds without calling TMDB`() {
+        assertNull(
+            imageUrl(
+                signedIn = true,
+                kind = "Banner",
+            ),
+        )
+        assertEquals(emptyList(), core.detailCalls)
+        assertEquals(
+            expected = "https://image.example/1.jpg",
+            actual = imageUrl(
+                signedIn = true,
+                kind = "primary",
+            ),
+        )
     }
 }

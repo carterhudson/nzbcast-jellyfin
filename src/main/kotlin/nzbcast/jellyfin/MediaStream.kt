@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 internal data class MediaStream(
-    val type: String,
+    val type: MediaStreamType,
     val index: Int,
     val codec: String,
     val language: String? = null,

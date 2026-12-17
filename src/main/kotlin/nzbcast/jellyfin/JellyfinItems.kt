@@ -17,17 +17,17 @@ internal class JellyfinItems(private val images: ItemImages) {
     fun showsView(): BaseItemDto = BaseItemDto(
         name = "Shows",
         id = ItemRef.ShowsView.id(),
-        type = "CollectionFolder",
+        type = BaseItemKind.COLLECTION_FOLDER,
         isFolder = true,
-        collectionType = "tvshows",
+        collectionType = CollectionType.TV_SHOWS,
     )
 
     fun moviesView(): BaseItemDto = BaseItemDto(
         name = "Movies",
         id = ItemRef.MoviesView.id(),
-        type = "CollectionFolder",
+        type = BaseItemKind.COLLECTION_FOLDER,
         isFolder = true,
-        collectionType = "movies",
+        collectionType = CollectionType.MOVIES,
     )
 
     /** A movie in a list: what TMDB's list gives. */
@@ -36,12 +36,18 @@ internal class JellyfinItems(private val images: ItemImages) {
         return BaseItemDto(
             name = title.name,
             id = id,
-            type = "Movie",
-            mediaType = "Video",
+            type = BaseItemKind.MOVIE,
+            mediaType = JellyfinMediaType.VIDEO,
             isFolder = false,
             parentId = ItemRef.MoviesView.id(),
             productionYear = title.year,
-            imageTags = listOfNotNull(images.put(id, "Primary", title.posterUrl)?.let { "Primary" to it }).toMap(),
+            imageTags = listOfNotNull(
+                images.put(
+                    itemId = id,
+                    kind = ImageType.PRIMARY,
+                    url = title.posterUrl,
+                )?.let { ImageType.PRIMARY to it },
+            ).toMap(),
             primaryImageAspectRatio = POSTER_ASPECT_RATIO,
             userData = UserItemDataDto(key = id),
             mediaSources = listOf(
@@ -63,10 +69,24 @@ internal class JellyfinItems(private val images: ItemImages) {
             overview = detail.overview,
             genres = detail.genres,
             runTimeTicks = runTimeTicks,
-            backdropImageTags = listOfNotNull(images.put(id, "Backdrop", detail.backdropUrl)),
+            backdropImageTags = listOfNotNull(
+                images.put(
+                    itemId = id,
+                    kind = ImageType.BACKDROP,
+                    url = detail.backdropUrl,
+                ),
+            ),
             imageTags = listOfNotNull(
-                images.put(id, "Primary", detail.summary.posterUrl)?.let { "Primary" to it },
-                images.put(id, "Logo", detail.logoUrl)?.let { "Logo" to it },
+                images.put(
+                    itemId = id,
+                    kind = ImageType.PRIMARY,
+                    url = detail.summary.posterUrl,
+                )?.let { ImageType.PRIMARY to it },
+                images.put(
+                    itemId = id,
+                    kind = ImageType.LOGO,
+                    url = detail.logoUrl,
+                )?.let { ImageType.LOGO to it },
             ).toMap(),
             userData = UserItemDataDto(
                 key = id,
@@ -90,11 +110,17 @@ internal class JellyfinItems(private val images: ItemImages) {
         return BaseItemDto(
             name = title.name,
             id = id,
-            type = "Series",
+            type = BaseItemKind.SERIES,
             isFolder = true,
             parentId = ItemRef.ShowsView.id(),
             productionYear = title.year,
-            imageTags = listOfNotNull(images.put(id, "Primary", title.posterUrl)?.let { "Primary" to it }).toMap(),
+            imageTags = listOfNotNull(
+                images.put(
+                    itemId = id,
+                    kind = ImageType.PRIMARY,
+                    url = title.posterUrl,
+                )?.let { ImageType.PRIMARY to it },
+            ).toMap(),
             primaryImageAspectRatio = POSTER_ASPECT_RATIO,
             userData = UserItemDataDto(key = id),
         )
@@ -108,9 +134,21 @@ internal class JellyfinItems(private val images: ItemImages) {
             communityRating = detail.ratings.imdbRating,
             criticRating = detail.ratings.rottenTomatoesPercent,
             childCount = detail.seasons.count { it.number > 0 },
-            backdropImageTags = listOfNotNull(images.put(id, "Backdrop", detail.backdropUrl)),
+            backdropImageTags = listOfNotNull(
+                images.put(
+                    itemId = id,
+                    kind = ImageType.BACKDROP,
+                    url = detail.backdropUrl,
+                ),
+            ),
             imageTags = series(detail.summary).imageTags +
-                listOfNotNull(images.put(id, "Logo", detail.logoUrl)?.let { "Logo" to it }),
+                listOfNotNull(
+                    images.put(
+                        itemId = id,
+                        kind = ImageType.LOGO,
+                        url = detail.logoUrl,
+                    )?.let { ImageType.LOGO to it },
+                ),
             userData = UserItemDataDto(
                 key = id,
                 played = detail.watched,
@@ -129,18 +167,22 @@ internal class JellyfinItems(private val images: ItemImages) {
             season = season.number,
         ).id()
         // A season shows the show's poster; TMDB's season posters are not fetched.
-        val posterTag = images.put(id, "Primary", show.summary.posterUrl)
+        val posterTag = images.put(
+            itemId = id,
+            kind = ImageType.PRIMARY,
+            url = show.summary.posterUrl,
+        )
         return BaseItemDto(
             name = season.name,
             id = id,
-            type = "Season",
+            type = BaseItemKind.SEASON,
             isFolder = true,
             indexNumber = season.number,
             parentId = seriesId,
             seriesId = seriesId,
             seriesName = show.summary.name,
             childCount = season.episodeCount,
-            imageTags = listOfNotNull(posterTag?.let { "Primary" to it }).toMap(),
+            imageTags = listOfNotNull(posterTag?.let { ImageType.PRIMARY to it }).toMap(),
             seriesPrimaryImageTag = posterTag,
             primaryImageAspectRatio = POSTER_ASPECT_RATIO,
             userData = UserItemDataDto(
@@ -170,8 +212,8 @@ internal class JellyfinItems(private val images: ItemImages) {
         return BaseItemDto(
             name = episode.name,
             id = id,
-            type = "Episode",
-            mediaType = "Video",
+            type = BaseItemKind.EPISODE,
+            mediaType = JellyfinMediaType.VIDEO,
             overview = episode.overview,
             premiereDate = episode.airDate?.let { "${it}T00:00:00.0000000Z" },
             runTimeTicks = runTimeTicks,
@@ -181,10 +223,26 @@ internal class JellyfinItems(private val images: ItemImages) {
             seriesId = seriesId,
             seriesName = show.summary.name,
             seasonId = seasonId,
-            imageTags = listOfNotNull(images.put(id, "Primary", episode.stillUrl)?.let { "Primary" to it }).toMap(),
-            seriesPrimaryImageTag = images.put(seriesId, "Primary", show.summary.posterUrl),
+            imageTags = listOfNotNull(
+                images.put(
+                    itemId = id,
+                    kind = ImageType.PRIMARY,
+                    url = episode.stillUrl,
+                )?.let { ImageType.PRIMARY to it },
+            ).toMap(),
+            seriesPrimaryImageTag = images.put(
+                itemId = seriesId,
+                kind = ImageType.PRIMARY,
+                url = show.summary.posterUrl,
+            ),
             parentBackdropItemId = seriesId,
-            parentBackdropImageTags = listOfNotNull(images.put(seriesId, "Backdrop", show.backdropUrl)),
+            parentBackdropImageTags = listOfNotNull(
+                images.put(
+                    itemId = seriesId,
+                    kind = ImageType.BACKDROP,
+                    url = show.backdropUrl,
+                ),
+            ),
             primaryImageAspectRatio = 16.0 / 9.0,
             userData = UserItemDataDto(
                 key = id,

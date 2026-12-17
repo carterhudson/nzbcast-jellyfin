@@ -8,12 +8,12 @@ import java.util.concurrent.ConcurrentHashMap
  */
 // ponytail: grows with every item listed and never forgets; bound it if the server runs for weeks between restarts.
 internal class ItemImages {
-    private val urls = ConcurrentHashMap<Pair<String, String>, String>()
+    private val urls = ConcurrentHashMap<Pair<String, ImageType>, String>()
 
     /** Remembers [url] as [itemId]'s [kind] picture and returns the tag clients send back for it. */
     fun put(
         itemId: String,
-        kind: String,
+        kind: ImageType,
         url: String?,
     ): String? {
         url ?: return null
@@ -23,6 +23,6 @@ internal class ItemImages {
 
     fun get(
         itemId: String,
-        kind: String,
+        kind: ImageType,
     ): String? = urls[itemId.replace("-", "").lowercase() to kind]
 }

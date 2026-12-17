@@ -56,10 +56,10 @@ internal fun ApplicationCall.query(name: String): String? =
     request.queryParameters.entries().firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
 
 /** The Limit parameter; null when missing or not a number. */
-internal fun ApplicationCall.limit(): Int? = query("Limit").toCountOrNull()
+internal fun ApplicationCall.limit(): Int? = query(JellyfinQuery.LIMIT).toCountOrNull()
 
 /** The StartIndex parameter; 0 when missing or not a number. */
-internal fun ApplicationCall.startIndex(): Int = query("StartIndex").toCountOrNull() ?: 0
+internal fun ApplicationCall.startIndex(): Int = query(JellyfinQuery.START_INDEX).toCountOrNull() ?: 0
 
 /** A count such as Limit or StartIndex: null when it is not a number, and never below zero. */
 internal fun String?.toCountOrNull(): Int? = this?.toIntOrNull()?.coerceAtLeast(0)

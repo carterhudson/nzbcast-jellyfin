@@ -48,12 +48,20 @@ internal fun jellyfinToken(
     headers: Headers,
     query: Parameters,
 ): String? {
-    listOf("Authorization", "X-Emby-Authorization").forEach { name ->
-        headers[name]?.let { mediaBrowserField(header = it, name = "Token") }?.let { return it }
+    listOf(JellyfinHeader.AUTHORIZATION, JellyfinHeader.EMBY_AUTHORIZATION).forEach { name ->
+        headers[name]?.let {
+            mediaBrowserField(
+                header = it,
+                name = JellyfinHeader.TOKEN_FIELD,
+            )
+        }?.let { return it }
     }
-    listOf("X-Emby-Token", "X-MediaBrowser-Token").forEach { name -> headers[name]?.let { return it } }
+    listOf(JellyfinHeader.EMBY_TOKEN, JellyfinHeader.MEDIA_BROWSER_TOKEN).forEach { name ->
+        headers[name]?.let { return it }
+    }
+    val keyNames = setOf(JellyfinQuery.API_KEY, JellyfinQuery.API_KEY_ALT)
     return query.entries()
-        .firstOrNull { [name, _] -> name.lowercase() in setOf("api_key", "apikey") }
+        .firstOrNull { [name, _] -> name.lowercase() in keyNames }
         ?.value
         ?.firstOrNull()
 }
