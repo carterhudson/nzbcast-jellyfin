@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 internal data class UserConfiguration(
     val playDefaultAudioTrack: Boolean = true,
     val subtitleLanguagePreference: String = "",
-    val subtitleMode: String = "Default",
+    val subtitleMode: SubtitlePlaybackMode = SubtitlePlaybackMode.DEFAULT,
     val displayMissingEpisodes: Boolean = false,
     val hidePlayedInLatest: Boolean = true,
     val rememberAudioSelections: Boolean = false,

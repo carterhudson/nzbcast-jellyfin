@@ -35,7 +35,15 @@ class SignInRequiredTest {
     }
 
     @Test
-    fun `browser noise is excluded from unanswered Jellyfin route logs`() {
+    fun `server-owned paths are excluded from Jellyfin CORS and unanswered route logs`() {
+        listOf("/", "/settings", "/signin", "/logs", "/logs.txt", "/health", "/stream/abc123").forEach { path ->
+            assertTrue(isServerPath(path), path)
+            assertFalse(shouldLogUnanswered(path), path)
+        }
+        listOf("/System/Info", "/Items", "/jellyfin/Items").forEach { path ->
+            assertFalse(isServerPath(path), path)
+            assertTrue(shouldLogUnanswered(path), path)
+        }
         assertFalse(shouldLogUnanswered("/favicon.ico"))
         assertFalse(shouldLogUnanswered("/robots.txt"))
         assertTrue(shouldLogUnanswered("/Library/MediaFolders"))

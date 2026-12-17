@@ -12,7 +12,14 @@ import java.util.UUID
  */
 internal fun Route.socketRoutes() {
     webSocket("/socket") {
-        send(Frame.Text(message(type = "ForceKeepAlive", data = "60")))
+        send(
+            Frame.Text(
+                message(
+                    type = "ForceKeepAlive",
+                    data = "60",
+                ),
+            ),
+        )
         for (frame in incoming) {
             if (frame is Frame.Text && "\"KeepAlive\"" in frame.readText()) {
                 send(Frame.Text(message(type = "KeepAlive")))

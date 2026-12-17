@@ -25,7 +25,7 @@ internal data class EpisodeItem(
     override val isFolder: Boolean = false,
     override val serverId: String = JellyfinServer.ID,
     override val locationType: LocationType = LocationType.FILE_SYSTEM,
-    val container: String = "mkv",
+    val container: String = DEFAULT_CONTAINER,
     val path: String? = null,
     val canDelete: Boolean = false,
     val canDownload: Boolean = false,

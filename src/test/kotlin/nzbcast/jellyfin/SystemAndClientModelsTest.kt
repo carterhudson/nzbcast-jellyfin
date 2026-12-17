@@ -35,5 +35,8 @@ class SystemAndClientModelsTest {
         assertTrue(""""Id":"usersettings"""" in prefsJson, prefsJson)
         assertTrue(""""SortBy":"SortName"""" in prefsJson, prefsJson)
         assertTrue(""""CustomPrefs":{}""" in prefsJson, prefsJson)
+
+        val configJson = JellyfinJson.encodeToString(UserConfiguration())
+        assertTrue(""""SubtitleMode":"Default"""" in configJson, configJson)
     }
 }

@@ -209,4 +209,26 @@ class BrowseQueryTest {
         assertTrue(""""SearchHints":[""" in json, json)
         assertTrue(""""TotalRecordCount":2""" in json, json)
     }
+
+    @Test
+    fun `dashed uppercase episode GUID normalizes to match EpisodeItem id`() = runBlocking {
+        val canonical = ItemRef.Episode(
+            tmdbId = 20,
+            season = 1,
+            episode = 1,
+        ).id()
+        val dashedUpper = buildString {
+            append(canonical.substring(0, 8).uppercase())
+            append('-')
+            append(canonical.substring(8, 12).uppercase())
+            append('-')
+            append(canonical.substring(12, 16).uppercase())
+            append('-')
+            append(canonical.substring(16, 20).uppercase())
+            append('-')
+            append(canonical.substring(20).uppercase())
+        }
+        val ref = itemRef(dashedUpper) as? ItemRef.Episode
+        assertEquals(canonical, ref?.id())
+    }
 }

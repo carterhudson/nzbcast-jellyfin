@@ -8,7 +8,7 @@ internal data class SystemInfo(
     val localAddress: String,
     val serverName: String = JellyfinServer.NAME,
     val version: String = JellyfinServer.VERSION,
-    val productName: String = "Jellyfin Server",
+    val productName: String = JellyfinServer.PRODUCT_NAME,
     val operatingSystem: String = "",
     val id: String = JellyfinServer.ID,
     val startupWizardCompleted: Boolean = true,

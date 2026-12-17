@@ -26,7 +26,7 @@ internal fun Route.systemRoutes(
     get("/System/Info/Public") { call.respondJellyfin(PublicSystemInfo(localAddress = call.jellyfinAddress(basePath))) }
     get("/System/Info") { call.respondJellyfin(SystemInfo(localAddress = call.jellyfinAddress(basePath))) }
     get("/System/Endpoint") { call.respondJellyfin(EndpointInfo()) }
-    get("/System/Ping") { call.respondText("\"Jellyfin Server\"") }
+    get("/System/Ping") { call.respondText("\"${JellyfinServer.PRODUCT_NAME}\"") }
     get("/Sessions") { call.respondJellyfin(listOf(SessionInfoDto(id = call.deviceId()))) }
     post("/Sessions/Logout") { call.respond(HttpStatusCode.NoContent) }
     get("/Users/Public") { call.respondJellyfin(listOf(user())) }

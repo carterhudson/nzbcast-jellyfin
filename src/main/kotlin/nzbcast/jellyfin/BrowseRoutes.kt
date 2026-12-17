@@ -120,7 +120,9 @@ internal fun Route.browseRoutes(
         get("$prefix/Items") {
             val parent = call.query(JellyfinQuery.PARENT_ID)?.let(::itemRef)
             val types = call.queryValues(JellyfinQuery.INCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse)
-            val excludeTypes = call.queryValues(JellyfinQuery.EXCLUDE_ITEM_TYPES).mapNotNull(BaseItemKind::parse).toSet()
+            val excludeTypes = call.queryValues(JellyfinQuery.EXCLUDE_ITEM_TYPES)
+                .mapNotNull(BaseItemKind::parse)
+                .toSet()
             val wants = { type: BaseItemKind -> types.isEmpty() || type in types }
             val search = call.query(JellyfinQuery.SEARCH_TERM)
             val ids = call.queryValues(JellyfinQuery.IDS)
@@ -253,7 +255,8 @@ internal fun Route.browseRoutes(
                 tmdbId = tmdbId,
                 seasons = (current.season - 1..current.season + 1).filter { it > 0 },
             ) ?: return@get
-            return@get call.respondJellyfin(JellyfinItemPage(nearby.around { it.id == adjacentTo }))
+            val normalizedId = current.id()
+            return@get call.respondJellyfin(JellyfinItemPage(nearby.around { it.id == normalizedId }))
         }
         val season = (call.query(JellyfinQuery.SEASON_ID)?.let(::itemRef) as? ItemRef.Season)?.season
             ?: call.query(JellyfinQuery.SEASON)?.toIntOrNull()
@@ -290,7 +293,14 @@ internal suspend fun NzbCore.itemsByIds(
     images: ItemImages,
 ): List<JellyfinItem> = coroutineScope {
     ids.mapNotNull(::itemRef)
-        .map { ref -> async { resolveItem(ref = ref, images = images) } }
+        .map { ref ->
+            async {
+                resolveItem(
+                    ref = ref,
+                    images = images,
+                )
+            }
+        }
         .awaitAll()
         .filterNotNull()
 }
@@ -301,36 +311,48 @@ private suspend fun NzbCore.resolveItem(
 ): JellyfinItem? = when (ref) {
     ItemRef.ShowsView -> showsView()
     ItemRef.MoviesView -> moviesView()
-    is ItemRef.Movie -> (detail(type = MediaType.MOVIE, tmdbId = ref.tmdbId) as? Outcome.Ok)
-        ?.value
-        ?.toJellyfinItem(images)
-    is ItemRef.Series -> (detail(type = MediaType.SHOW, tmdbId = ref.tmdbId) as? Outcome.Ok)
-        ?.value
-        ?.toJellyfinItem(images)
+    is ItemRef.Movie -> (
+        detail(
+            type = MediaType.MOVIE,
+            tmdbId = ref.tmdbId,
+        ) as? Outcome.Ok
+    )?.value?.toJellyfinItem(images)
+    is ItemRef.Series -> (
+        detail(
+            type = MediaType.SHOW,
+            tmdbId = ref.tmdbId,
+        ) as? Outcome.Ok
+    )?.value?.toJellyfinItem(images)
     is ItemRef.Season -> {
-        val show = (detail(type = MediaType.SHOW, tmdbId = ref.tmdbId) as? Outcome.Ok)?.value
-        show?.seasons
-            ?.firstOrNull { it.number == ref.season }
+        val show = (
+            detail(
+                type = MediaType.SHOW,
+                tmdbId = ref.tmdbId,
+            ) as? Outcome.Ok
+        )?.value ?: return null
+        show.seasons
+            .firstOrNull { it.number == ref.season }
             ?.toJellyfinItem(
                 show = show,
                 images = images,
             )
     }
     is ItemRef.Episode -> {
-        val show = (detail(type = MediaType.SHOW, tmdbId = ref.tmdbId) as? Outcome.Ok)?.value
-        if (show == null) {
-            null
-        } else {
-            episodes(
+        val show = (
+            detail(
+                type = MediaType.SHOW,
                 tmdbId = ref.tmdbId,
-                season = ref.season,
-            ).orEmpty()
-                .firstOrNull { it.number == ref.episode }
-                ?.toJellyfinItem(
-                    show = show,
-                    images = images,
-                )
-        }
+            ) as? Outcome.Ok
+        )?.value ?: return null
+        episodes(
+            tmdbId = ref.tmdbId,
+            season = ref.season,
+        ).orEmpty()
+            .firstOrNull { it.number == ref.episode }
+            ?.toJellyfinItem(
+                show = show,
+                images = images,
+            )
     }
 }
 
@@ -345,11 +367,21 @@ internal suspend fun NzbCore.ancestors(
     is ItemRef.Movie -> listOf(moviesView())
     is ItemRef.Series -> listOf(showsView())
     is ItemRef.Season -> {
-        val show = (detail(type = MediaType.SHOW, tmdbId = ref.tmdbId) as? Outcome.Ok)?.value ?: return null
+        val show = (
+            detail(
+                type = MediaType.SHOW,
+                tmdbId = ref.tmdbId,
+            ) as? Outcome.Ok
+        )?.value ?: return null
         listOf(show.toJellyfinItem(images), showsView())
     }
     is ItemRef.Episode -> {
-        val show = (detail(type = MediaType.SHOW, tmdbId = ref.tmdbId) as? Outcome.Ok)?.value ?: return null
+        val show = (
+            detail(
+                type = MediaType.SHOW,
+                tmdbId = ref.tmdbId,
+            ) as? Outcome.Ok
+        )?.value ?: return null
         val seasonItem = show.seasons
             .firstOrNull { it.number == ref.season }
             ?.toJellyfinItem(
@@ -417,10 +449,18 @@ internal suspend fun NzbCore.imageUrl(
     if (!signedIn) return null
     // Building the item remembers its pictures.
     when (val ref = itemRef(itemId)) {
-        is ItemRef.Series -> (detail(type = MediaType.SHOW, tmdbId = ref.tmdbId) as? Outcome.Ok)?.value
-            ?.toJellyfinItem(images)
-        is ItemRef.Movie -> (detail(type = MediaType.MOVIE, tmdbId = ref.tmdbId) as? Outcome.Ok)?.value
-            ?.toJellyfinItem(images)
+        is ItemRef.Series -> (
+            detail(
+                type = MediaType.SHOW,
+                tmdbId = ref.tmdbId,
+            ) as? Outcome.Ok
+        )?.value?.toJellyfinItem(images)
+        is ItemRef.Movie -> (
+            detail(
+                type = MediaType.MOVIE,
+                tmdbId = ref.tmdbId,
+            ) as? Outcome.Ok
+        )?.value?.toJellyfinItem(images)
         else -> return null
     }
     return images.get(

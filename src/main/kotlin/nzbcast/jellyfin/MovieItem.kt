@@ -21,7 +21,7 @@ internal data class MovieItem(
     override val isFolder: Boolean = false,
     override val serverId: String = JellyfinServer.ID,
     override val locationType: LocationType = LocationType.FILE_SYSTEM,
-    val container: String = "mkv",
+    val container: String = DEFAULT_CONTAINER,
     val path: String? = null,
     val providerIds: Map<String, String> = emptyMap(),
     val canDelete: Boolean = false,

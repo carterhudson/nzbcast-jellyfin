@@ -4,6 +4,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.application.install
+import io.ktor.server.request.path
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -22,6 +23,13 @@ private val ALLOWED_HEADERS = listOf(
     HttpHeaders.ContentType,
 ).joinToString(", ")
 
+private val SERVER_PATHS = setOf("/", "/health", "/settings", "/signin", "/logs", "/logs.txt", "/stream")
+
+internal fun isServerPath(path: String): Boolean {
+    val normalized = path.lowercase()
+    return normalized in SERVER_PATHS || normalized.startsWith("/stream/")
+}
+
 /**
  * Adds CORS headers and OPTIONS preflight handling to Jellyfin routes only, leaving the server's own routes untouched.
  */
@@ -30,6 +38,7 @@ internal fun Route.jellyfinCors(build: Route.() -> Unit): Route {
     cors.install(
         createRouteScopedPlugin("JellyfinCors") {
             onCall { call ->
+                if (isServerPath(call.request.path())) return@onCall
                 call.response.header(
                     name = HttpHeaders.AccessControlAllowOrigin,
                     value = "*",
@@ -45,7 +54,10 @@ internal fun Route.jellyfinCors(build: Route.() -> Unit): Route {
             }
         },
     )
-    cors.options("{...}") { call.respond(HttpStatusCode.NoContent) }
+    cors.options("{...}") {
+        if (isServerPath(call.request.path())) return@options call.respond(HttpStatusCode.MethodNotAllowed)
+        call.respond(HttpStatusCode.NoContent)
+    }
     cors.build()
     return cors
 }

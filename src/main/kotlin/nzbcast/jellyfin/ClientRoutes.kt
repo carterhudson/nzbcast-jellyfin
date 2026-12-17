@@ -8,7 +8,9 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 
-/** Calls clients make on start or while browsing that NzbCast has nothing behind: answered empty so clients carry on. */
+/**
+ * Calls clients make on start or while browsing that NzbCast has nothing behind: answered empty so clients carry on.
+ */
 internal fun Route.clientRoutes() {
     for (prefix in listOf("", "/Users/{userId}")) {
         get("$prefix/Views") { call.respondJellyfin(JellyfinItemPage(libraryViews())) }

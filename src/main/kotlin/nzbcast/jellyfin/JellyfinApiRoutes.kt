@@ -11,7 +11,8 @@ import nzbcast.api.NzbCore
 
 private val IGNORED_UNANSWERED_PATHS = setOf("/favicon.ico", "/robots.txt")
 
-internal fun shouldLogUnanswered(path: String): Boolean = path.lowercase() !in IGNORED_UNANSWERED_PATHS
+internal fun shouldLogUnanswered(path: String): Boolean =
+    !isServerPath(path) && path.lowercase() !in IGNORED_UNANSWERED_PATHS
 
 /**
  * The part of Jellyfin's API that Jellyfin apps such as Swiftfin need, served at both http://<server>:8700 and
@@ -20,6 +21,17 @@ internal fun shouldLogUnanswered(path: String): Boolean = path.lowercase() !in I
 internal fun Route.jellyfinApiRoutes(core: NzbCore) {
     val images = ItemImages()
     val picked = PickedStreams(core)
+
+    fun Route.unansweredFallback() {
+        route("{...}") {
+            handle {
+                if (shouldLogUnanswered(call.request.path())) {
+                    println("Jellyfin API not answered: ${call.request.httpMethod.value} ${call.request.uri}")
+                }
+                call.respond(HttpStatusCode.NotFound)
+            }
+        }
+    }
 
     fun Route.mountJellyfin(basePath: String) {
         jellyfinCors {
@@ -46,15 +58,9 @@ internal fun Route.jellyfinApiRoutes(core: NzbCore) {
                     picked = picked,
                 )
                 socketRoutes()
+                if (basePath.isNotEmpty()) unansweredFallback()
             }
-            route("{...}") {
-                handle {
-                    if (shouldLogUnanswered(call.request.path())) {
-                        println("Jellyfin API not answered: ${call.request.httpMethod.value} ${call.request.uri}")
-                    }
-                    call.respond(HttpStatusCode.NotFound)
-                }
-            }
+            if (basePath.isEmpty()) unansweredFallback()
         }
     }
 

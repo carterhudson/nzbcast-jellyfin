@@ -36,7 +36,12 @@ internal fun Route.userDataRoutes(
             )
             return true
         }
-        val title = (core.detail(type = type, tmdbId = tmdbId) as? Outcome.Ok)?.value ?: return false
+        val title = (
+            core.detail(
+                type = type,
+                tmdbId = tmdbId,
+            ) as? Outcome.Ok
+        )?.value ?: return false
         core.addToMyList(title.summary)
         return true
     }
@@ -47,7 +52,12 @@ internal fun Route.userDataRoutes(
         played: Boolean,
     ): Boolean {
         val [type, tmdbId] = titleOf(ref) ?: return true
-        val title = (core.detail(type = type, tmdbId = tmdbId) as? Outcome.Ok)?.value?.summary ?: return false
+        val title = (
+            core.detail(
+                type = type,
+                tmdbId = tmdbId,
+            ) as? Outcome.Ok
+        )?.value?.summary ?: return false
         if (ref is ItemRef.Series || ref is ItemRef.Season) {
             val change = SeriesWatchedChange(
                 title = title,
@@ -86,12 +96,40 @@ internal fun Route.userDataRoutes(
     }
 
     for (path in listOf("/UserFavoriteItems/{itemId}", "/Users/{userId}/FavoriteItems/{itemId}")) {
-        post(path) { call.respondMarks { setFavorite(it, favorite = true) } }
-        delete(path) { call.respondMarks { setFavorite(it, favorite = false) } }
+        post(path) {
+            call.respondMarks { ref ->
+                setFavorite(
+                    ref = ref,
+                    favorite = true,
+                )
+            }
+        }
+        delete(path) {
+            call.respondMarks { ref ->
+                setFavorite(
+                    ref = ref,
+                    favorite = false,
+                )
+            }
+        }
     }
     for (path in listOf("/UserPlayedItems/{itemId}", "/Users/{userId}/PlayedItems/{itemId}")) {
-        post(path) { call.respondMarks { setPlayed(it, played = true) } }
-        delete(path) { call.respondMarks { setPlayed(it, played = false) } }
+        post(path) {
+            call.respondMarks { ref ->
+                setPlayed(
+                    ref = ref,
+                    played = true,
+                )
+            }
+        }
+        delete(path) {
+            call.respondMarks { ref ->
+                setPlayed(
+                    ref = ref,
+                    played = false,
+                )
+            }
+        }
     }
     for (path in listOf("/UserItems/{itemId}/UserData", "/Users/{userId}/Items/{itemId}/UserData")) {
         get(path) {
@@ -103,21 +141,32 @@ internal fun Route.userDataRoutes(
             ) ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
             call.respondJellyfin(marks)
         }
-    }
-    // Jellyfin's general change. A position of zero with no other change is how clients drop an item from Resume:
-    // here it hides the title from Continue watching, as the TV's remove does, until it is played again.
-    post("/UserItems/{itemId}/UserData") {
-        val update = call.receiveJellyfin<UpdateUserItemDataDto>()
-        call.respondMarks { ref ->
-            val [type, tmdbId] = titleOf(ref) ?: return@respondMarks true
-            if (update.played == null && update.isFavorite == null && update.playbackPositionTicks == 0L) {
-                core.hideFromContinueWatching(
-                    type = type,
-                    tmdbId = tmdbId,
-                )
+        // Jellyfin's general change. A position of zero with no other change is how clients drop an item from Resume:
+        // here it hides the title from Continue watching, as the TV's remove does, until it is played again.
+        post(path) {
+            val update = call.receiveJellyfin<UpdateUserItemDataDto>()
+            call.respondMarks { ref ->
+                val [type, tmdbId] = titleOf(ref) ?: return@respondMarks true
+                if (update.played == null && update.isFavorite == null && update.playbackPositionTicks == 0L) {
+                    core.hideFromContinueWatching(
+                        type = type,
+                        tmdbId = tmdbId,
+                    )
+                }
+                val favoriteUpdated = update.isFavorite?.let { favorite ->
+                    setFavorite(
+                        ref = ref,
+                        favorite = favorite,
+                    )
+                } ?: true
+                val playedUpdated = update.played?.let { played ->
+                    setPlayed(
+                        ref = ref,
+                        played = played,
+                    )
+                } ?: true
+                favoriteUpdated && playedUpdated
             }
-            (update.isFavorite?.let { setFavorite(ref, it) } ?: true) &&
-                (update.played?.let { setPlayed(ref, it) } ?: true)
         }
     }
 }
@@ -129,7 +178,12 @@ internal suspend fun NzbCore.userData(
 ): UserItemDataDto? {
     val unmarked = UserItemDataDto(key = ref.id())
     val [type, tmdbId] = titleOf(ref) ?: return unmarked
-    val title = (detail(type = type, tmdbId = tmdbId) as? Outcome.Ok)?.value ?: return null
+    val title = (
+        detail(
+            type = type,
+            tmdbId = tmdbId,
+        ) as? Outcome.Ok
+    )?.value ?: return null
     return when (ref) {
         is ItemRef.Movie -> title.toJellyfinItem(images).userData
         is ItemRef.Series -> title.toJellyfinItem(images).userData

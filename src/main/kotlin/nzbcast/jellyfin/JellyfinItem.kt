@@ -10,6 +10,7 @@ import nzbcast.shared.TitleSummary
 internal const val TICKS_PER_MINUTE = 600_000_000L
 internal const val POSTER_ASPECT_RATIO = 2.0 / 3.0
 internal const val TICKS_PER_SECOND = 10_000_000L
+internal const val DEFAULT_CONTAINER = "mkv"
 
 /** A library item as Jellyfin describes one: a view, movie, series, season or episode. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -63,7 +64,7 @@ internal fun placeholderSource(
 ) = MediaSourceInfo(
     id = id,
     name = name,
-    container = "mkv",
+    container = DEFAULT_CONTAINER,
     runTimeTicks = runTimeTicks,
     mediaStreams = emptyList(),
     defaultAudioStreamIndex = null,

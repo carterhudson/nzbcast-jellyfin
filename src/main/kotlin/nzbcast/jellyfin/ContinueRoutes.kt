@@ -60,9 +60,12 @@ internal suspend fun NzbCore.continueItems(
                         tmdbId = title.tmdbId,
                         images = images,
                     )
-                    MediaType.MOVIE -> (detail(type = MediaType.MOVIE, tmdbId = title.tmdbId) as? Outcome.Ok)
-                        ?.value
-                        ?.toJellyfinItem(images)
+                    MediaType.MOVIE -> (
+                        detail(
+                            type = MediaType.MOVIE,
+                            tmdbId = title.tmdbId,
+                        ) as? Outcome.Ok
+                    )?.value?.toJellyfinItem(images)
                 }
             }
         }
@@ -75,7 +78,12 @@ private suspend fun NzbCore.nextEpisode(
     tmdbId: Int,
     images: ItemImages,
 ): EpisodeItem? {
-    val show = (detail(type = MediaType.SHOW, tmdbId = tmdbId) as? Outcome.Ok)?.value ?: return null
+    val show = (
+        detail(
+            type = MediaType.SHOW,
+            tmdbId = tmdbId,
+        ) as? Outcome.Ok
+    )?.value ?: return null
     val target = show.resume?.target as? PlayTarget.Episode ?: return null
     val episodes = episodes(
         tmdbId = tmdbId,
