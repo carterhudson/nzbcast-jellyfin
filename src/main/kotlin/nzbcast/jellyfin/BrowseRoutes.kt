@@ -55,7 +55,7 @@ internal fun Route.browseRoutes(
         return null
     }
 
-    suspend fun ApplicationCall.seasons(tmdbId: Int): List<JellyfinItem.Season>? {
+    suspend fun ApplicationCall.seasons(tmdbId: Int): List<SeasonItem>? {
         val show = show(tmdbId) ?: return null
         return show.seasons.filter { it.episodeCount > 0 }.map {
             it.toJellyfinItem(
@@ -69,7 +69,7 @@ internal fun Route.browseRoutes(
     suspend fun ApplicationCall.episodes(
         tmdbId: Int,
         seasons: List<Int>?,
-    ): List<JellyfinItem.Episode>? {
+    ): List<EpisodeItem>? {
         val show = show(tmdbId) ?: return null
         return (seasons ?: show.seasons.filter { it.number > 0 }.map { it.number }).flatMap { season ->
             core.episodes(

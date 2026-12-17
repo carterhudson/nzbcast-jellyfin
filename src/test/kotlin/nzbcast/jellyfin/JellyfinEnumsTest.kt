@@ -10,7 +10,7 @@ class JellyfinEnumsTest {
     @Test
     fun `every JellyfinItem subtype serializes with its Jellyfin Type discriminator`() {
         val viewJson = JellyfinJson.encodeToString<JellyfinItem>(
-            JellyfinItem.LibraryView(
+            LibraryViewItem(
                 id = "view-1",
                 name = "Shows",
                 collectionType = CollectionType.TV_SHOWS,
@@ -25,16 +25,16 @@ class JellyfinEnumsTest {
         val pageJson = JellyfinJson.encodeToString(
             JellyfinItemPage(
                 items = listOf(
-                    JellyfinItem.Movie(
+                    MovieItem(
                         id = "movie-1",
                         name = "Movie",
                         imageTags = mapOf(ImageType.PRIMARY to "tag1"),
                     ),
-                    JellyfinItem.Series(
+                    SeriesItem(
                         id = "series-1",
                         name = "Series",
                     ),
-                    JellyfinItem.Season(
+                    SeasonItem(
                         id = "season-1",
                         name = "Season 1",
                         indexNumber = 1,
@@ -43,7 +43,7 @@ class JellyfinEnumsTest {
                         seriesName = "Series",
                         childCount = 10,
                     ),
-                    JellyfinItem.Episode(
+                    EpisodeItem(
                         id = "episode-1",
                         name = "Pilot",
                         indexNumber = 1,

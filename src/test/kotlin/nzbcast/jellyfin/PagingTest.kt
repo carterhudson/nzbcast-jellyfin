@@ -6,7 +6,7 @@ import kotlin.test.assertNull
 
 class PagingTest {
     private val items = listOf("a", "b", "c").map {
-        JellyfinItem.Movie(
+        MovieItem(
             id = it,
             name = it,
         )

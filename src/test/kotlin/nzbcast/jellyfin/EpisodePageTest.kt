@@ -68,7 +68,7 @@ class EpisodePageTest {
         )
         assertEquals(
             expected = listOf(2),
-            actual = page.items.filterIsInstance<JellyfinItem.Episode>().map { it.parentIndexNumber }.distinct(),
+            actual = page.items.filterIsInstance<EpisodeItem>().map { it.parentIndexNumber }.distinct(),
         )
         assertEquals(30, page.totalRecordCount)
     }

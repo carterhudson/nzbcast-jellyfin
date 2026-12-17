@@ -74,7 +74,7 @@ internal suspend fun NzbCore.continueItems(
 private suspend fun NzbCore.nextEpisode(
     tmdbId: Int,
     images: ItemImages,
-): JellyfinItem.Episode? {
+): EpisodeItem? {
     val show = (detail(type = MediaType.SHOW, tmdbId = tmdbId) as? Outcome.Ok)?.value ?: return null
     val target = show.resume?.target as? PlayTarget.Episode ?: return null
     val episodes = episodes(

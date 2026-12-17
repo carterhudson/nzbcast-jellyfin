@@ -19,7 +19,6 @@ import nzbcast.shared.MediaType
 import nzbcast.shared.PlayTarget
 import nzbcast.shared.ProgressReport
 
-private const val TICKS_PER_SECOND = 10_000_000L
 private const val MAX_BITRATE_TEST_BYTES = 20_000_000
 private const val MAX_REJECTED_RELEASES = 5
 
