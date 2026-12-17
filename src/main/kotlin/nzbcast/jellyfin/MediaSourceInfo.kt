@@ -1,6 +1,8 @@
 package nzbcast.jellyfin
 
 import kotlinx.serialization.Serializable
+import nzbcast.api.ProbedMedia
+import nzbcast.api.TrackChoice
 
 /** The release picked for an item, offered for direct play only: the server never transcodes for Jellyfin apps. */
 @Serializable
@@ -27,3 +29,30 @@ internal data class MediaSourceInfo(
     val bitrate: Long? = null,
     val supportsProbing: Boolean = true,
 )
+
+/** Maps probed release tracks and container metadata into a Jellyfin [MediaSourceInfo]. */
+internal fun ProbedMedia.toMediaSource(
+    itemId: String,
+    tracks: TrackChoice,
+): MediaSourceInfo {
+    val normalizedContainer = when {
+        "matroska" in container -> "mkv"
+        "mp4" in container -> "mp4"
+        else -> container.substringBefore(',')
+    }
+    return MediaSourceInfo(
+        id = itemId,
+        name = itemId,
+        container = normalizedContainer,
+        runTimeTicks = (durationSeconds * TICKS_PER_SECOND).toLong().takeIf { it > 0 },
+        mediaStreams = listOf(video.toVideoStream()) +
+            audio.map { it.toAudioStream(isDefault = it.index == tracks.audioIndex) } +
+            subtitles.map { it.toSubtitleStream(isDefault = it.index == tracks.subtitleIndex) },
+        defaultAudioStreamIndex = tracks.audioIndex,
+        // Jellyfin's -1 starts with subtitles off.
+        defaultSubtitleStreamIndex = tracks.subtitleIndex ?: -1,
+        directStreamUrl = "/Videos/$itemId/stream.$normalizedContainer?static=true",
+        size = sizeBytes,
+        bitrate = bitRate,
+    )
+}

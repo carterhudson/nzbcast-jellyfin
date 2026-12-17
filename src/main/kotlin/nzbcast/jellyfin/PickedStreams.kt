@@ -1,13 +1,18 @@
 package nzbcast.jellyfin
 
-import nzbcast.api.NzbCore
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import nzbcast.api.NzbCore
 import nzbcast.api.Outcome
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayRequest
 import nzbcast.shared.PlayResult
 import nzbcast.shared.PlayTarget
+import nzbcast.shared.TitleDetail
+import nzbcast.shared.TitleSummary
+import java.util.concurrent.ConcurrentHashMap
+
+private const val LOCK_STRIPES = 32
 
 /**
  * One release per title for Jellyfin. Jellyfin probes a file before it plays it, and seeks reopen it: each of those
@@ -15,66 +20,91 @@ import nzbcast.shared.PlayTarget
  * registered for as long as it runs, so stopping is what lets go of a pick.
  */
 class PickedStreams(private val core: NzbCore) {
-    /** A release picked for a title: the stream it plays from, and its source id, which a resume asks for again. */
+    /** A release picked for a title: stream id, source id for resuming, and cached title summary for progress. */
     data class Pick(
         val streamId: String,
         val sourceId: String,
+        val title: TitleSummary? = null,
     )
 
-    // ponytail: one lock for every title, so a second title waits while the first picks; lock per title if that bites.
-    private val lock = Mutex()
-    private val picked = mutableMapOf<PlayTarget, Pick>()
+    private val locks = List(LOCK_STRIPES) { Mutex() }
+    private val picked = ConcurrentHashMap<PlayTarget, Pick>()
 
     /** The stream id for [target], racing releases the way the TV does when none is held; null when none plays. */
-    suspend fun streamId(target: PlayTarget): String? = lock.withLock {
-        heldPick(target)?.streamId ?: pick(
-            PlayRequest(
+    suspend fun streamId(target: PlayTarget): String? = withTargetLock(target) {
+        heldPick(target)?.let { return@withTargetLock it.streamId }
+        val detail = detailOf(target)
+        pick(
+            request = PlayRequest(
                 target = target,
-                preferredSourceId = resumeSourceId(target),
+                preferredSourceId = detail?.resume?.takeIf { it.target == target }?.sourceId,
             ),
+            title = detail?.summary,
         )
-    }
-
-    /** The release [target]'s resume point was saved on, so resuming after a restart plays the same one. */
-    private suspend fun resumeSourceId(target: PlayTarget): String? {
-        val [type, tmdbId] = when (target) {
-            is PlayTarget.Movie -> MediaType.MOVIE to target.tmdbId
-            is PlayTarget.Episode -> MediaType.SHOW to target.tmdbId
-        }
-        val resume = (core.detail(type = type, tmdbId = tmdbId) as? Outcome.Ok)?.value?.resume
-        return resume?.takeIf { it.target == target }?.sourceId
     }
 
     /**
      * Marks the release held for [target] failed and picks another, as the TV does when mpv cannot play one: a
-     * release can stream every byte and still hold no playable video, such as an obfuscated file.
+     * release can stream every byte and still hold no playable video, such as an obfuscated file. When
+     * [failedStreamId] is given and a newer stream is already held, returns that stream instead of replacing it.
      */
-    suspend fun replace(target: PlayTarget): String? = lock.withLock {
+    suspend fun replace(
+        target: PlayTarget,
+        failedStreamId: String? = null,
+    ): String? = withTargetLock(target) {
+        val current = heldPick(target)
+        if (failedStreamId != null && current != null && current.streamId != failedStreamId) {
+            return@withTargetLock current.streamId
+        }
+        val previous = picked.remove(target)
+        val title = previous?.title ?: detailOf(target)?.summary
         pick(
-            PlayRequest(
+            request = PlayRequest(
                 target = target,
-                failedSourceId = picked.remove(target)?.sourceId,
+                failedSourceId = previous?.sourceId,
             ),
+            title = title,
         )
     }
 
-    private suspend fun pick(request: PlayRequest): String? {
+    /** Lets go of the release held for [target], once the client stops playing it, so the next play picks again. */
+    suspend fun forget(target: PlayTarget) {
+        withTargetLock(target) { picked.remove(target) }
+    }
+
+    /** The release already picked for [target] while its stream stays registered, without picking one. */
+    suspend fun held(target: PlayTarget): Pick? = withTargetLock(target) { heldPick(target) }
+
+    private suspend fun detailOf(target: PlayTarget): TitleDetail? {
+        val [type, tmdbId] = when (target) {
+            is PlayTarget.Movie -> MediaType.MOVIE to target.tmdbId
+            is PlayTarget.Episode -> MediaType.SHOW to target.tmdbId
+        }
+        val outcome = core.detail(
+            type = type,
+            tmdbId = tmdbId,
+        )
+        return (outcome as? Outcome.Ok)?.value
+    }
+
+    private suspend fun pick(
+        request: PlayRequest,
+        title: TitleSummary?,
+    ): String? {
         val started = core.play(request) as? PlayResult.Started ?: return null
         val pick = Pick(
             streamId = started.streamUrl.substringAfterLast("/"),
             sourceId = started.source.id,
+            title = title,
         )
         picked[request.target] = pick
         return pick.streamId
     }
 
-    /** Lets go of the release held for [target], once the client stops playing it, so the next play picks again. */
-    suspend fun forget(target: PlayTarget) {
-        lock.withLock { picked.remove(target) }
-    }
-
-    /** The release already picked for [target] while its stream stays registered, without picking one. */
-    suspend fun held(target: PlayTarget): Pick? = lock.withLock { heldPick(target) }
-
     private fun heldPick(target: PlayTarget): Pick? = picked[target]?.takeIf { core.isStreaming(it.streamId) }
+
+    private suspend inline fun <T> withTargetLock(
+        target: PlayTarget,
+        block: () -> T,
+    ): T = locks[(target.hashCode() and Int.MAX_VALUE) % locks.size].withLock { block() }
 }

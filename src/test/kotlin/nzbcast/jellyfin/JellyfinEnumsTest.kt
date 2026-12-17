@@ -1,5 +1,8 @@
 package nzbcast.jellyfin
 
+import nzbcast.api.MediaTrack
+import nzbcast.api.ProbedMedia
+import nzbcast.api.TrackChoice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -69,29 +72,66 @@ class JellyfinEnumsTest {
     }
 
     @Test
-    fun `media source and media stream enums serialize to expected Jellyfin JSON names`() {
+    fun `probed media maps and serializes sealed streams and source metadata`() {
+        val probed = ProbedMedia(
+            container = "matroska,webm",
+            video = MediaTrack.Video(
+                index = 0,
+                codec = "hevc",
+                width = 3840,
+                height = 2160,
+                profile = "Main 10",
+                pixelFormat = "yuv420p10le",
+                frameRate = 24.0,
+                bitRate = 7_000_000L,
+            ),
+            audio = listOf(
+                MediaTrack.Audio(
+                    index = 1,
+                    codec = "eac3",
+                    language = "eng",
+                    channels = 6,
+                    channelLayout = "5.1",
+                    sampleRate = 48000,
+                    bitRate = 640_000L,
+                ),
+            ),
+            durationSeconds = 100.0,
+            subtitles = listOf(
+                MediaTrack.Subtitle(
+                    index = 2,
+                    codec = "subrip",
+                    language = "eng",
+                    forced = false,
+                ),
+            ),
+            sizeBytes = 12345L,
+            bitRate = 8_000_000L,
+        )
         val sourceJson = JellyfinJson.encodeToString(
-            MediaSourceInfo(
-                id = "1",
-                name = "Show",
-                container = "mkv",
-                runTimeTicks = null,
-                mediaStreams = emptyList(),
-                defaultAudioStreamIndex = null,
-                directStreamUrl = "/stream/1",
+            probed.toMediaSource(
+                itemId = "item-1",
+                tracks = TrackChoice(
+                    audioIndex = 1,
+                    subtitleIndex = 2,
+                ),
             ),
         )
         assertTrue(""""Protocol":"File"""" in sourceJson, sourceJson)
         assertTrue(""""Type":"Default"""" in sourceJson, sourceJson)
-
-        val streamJson = JellyfinJson.encodeToString(
-            MediaStream(
-                type = MediaStreamType.VIDEO,
-                index = 0,
-                codec = "hevc",
-            ),
-        )
-        assertTrue(""""Type":"Video"""" in streamJson, streamJson)
+        assertTrue(""""Size":12345""" in sourceJson, sourceJson)
+        assertTrue(""""Bitrate":8000000""" in sourceJson, sourceJson)
+        assertTrue(""""Type":"Video"""" in sourceJson, sourceJson)
+        assertTrue(""""Width":3840""" in sourceJson, sourceJson)
+        assertTrue(""""Height":2160""" in sourceJson, sourceJson)
+        assertTrue(""""Profile":"Main 10"""" in sourceJson, sourceJson)
+        assertTrue(""""PixelFormat":"yuv420p10le"""" in sourceJson, sourceJson)
+        assertTrue(""""Type":"Audio"""" in sourceJson, sourceJson)
+        assertTrue(""""Channels":6""" in sourceJson, sourceJson)
+        assertTrue(""""SampleRate":48000""" in sourceJson, sourceJson)
+        assertTrue(""""Type":"Subtitle"""" in sourceJson, sourceJson)
+        assertTrue(""""DeliveryMethod":"Embed"""" in sourceJson, sourceJson)
+        assertTrue(""""IsTextSubtitleStream":true""" in sourceJson, sourceJson)
     }
 
     @Test

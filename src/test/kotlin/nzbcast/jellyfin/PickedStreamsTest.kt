@@ -63,4 +63,32 @@ class PickedStreamsTest {
         )
         assertNull(core.plays.single().preferredSourceId)
     }
+
+    @Test
+    fun `held pick caches title summary across reads and replacements`() = runBlocking {
+        val detail = core.addTitle(
+            type = MediaType.MOVIE,
+            tmdbId = 3,
+        )
+        picked.streamId(movie)
+        assertEquals(1, core.detailCalls.size)
+
+        assertEquals(detail.summary, picked.held(movie)?.title)
+        assertEquals(1, core.detailCalls.size)
+
+        picked.replace(movie)
+        assertEquals(detail.summary, picked.held(movie)?.title)
+        assertEquals(1, core.detailCalls.size)
+    }
+
+    @Test
+    fun `replace keeps a newer stream when called with a stale failed stream id`() = runBlocking {
+        val first = picked.streamId(movie)
+        val replaced = picked.replace(
+            target = movie,
+            failedStreamId = "stale-id",
+        )
+        assertEquals(first, replaced)
+        assertEquals(1, core.plays.size)
+    }
 }

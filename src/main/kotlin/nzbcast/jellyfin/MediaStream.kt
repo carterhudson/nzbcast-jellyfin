@@ -1,20 +1,22 @@
 package nzbcast.jellyfin
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonClassDiscriminator
 
 /**
  * One track of a media source. [index] is ffprobe's, which is how clients ask for a track. Swiftfin tells tracks of the
  * same language apart by [title] when it matches them to its player's.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-internal data class MediaStream(
-    val type: MediaStreamType,
-    val index: Int,
-    val codec: String,
-    val language: String? = null,
-    val title: String? = null,
-    val displayTitle: String? = null,
-    val isDefault: Boolean = false,
-    val isExternal: Boolean = false,
-    val isForced: Boolean = false,
-)
+@JsonClassDiscriminator("Type")
+internal sealed interface MediaStream {
+    val index: Int
+    val codec: String
+    val language: String?
+    val title: String?
+    val displayTitle: String?
+    val isDefault: Boolean
+    val isExternal: Boolean
+}
