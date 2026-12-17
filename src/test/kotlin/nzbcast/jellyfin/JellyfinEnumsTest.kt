@@ -2,27 +2,69 @@ package nzbcast.jellyfin
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class JellyfinEnumsTest {
     @Test
-    fun `enums serialize to expected Jellyfin JSON names`() {
-        val itemJson = JellyfinJson.encodeToString(
-            BaseItemDto(
+    fun `every JellyfinItem subtype serializes with its Jellyfin Type discriminator`() {
+        val viewJson = JellyfinJson.encodeToString<JellyfinItem>(
+            JellyfinItem.LibraryView(
+                id = "view-1",
                 name = "Shows",
-                id = "1",
-                type = BaseItemKind.COLLECTION_FOLDER,
                 collectionType = CollectionType.TV_SHOWS,
-                imageTags = mapOf(ImageType.PRIMARY to "tag1"),
             ),
         )
-        assertTrue(""""Type":"CollectionFolder"""" in itemJson, itemJson)
-        assertTrue(""""CollectionType":"tvshows"""" in itemJson, itemJson)
-        assertTrue(""""MediaType":"Unknown"""" in itemJson, itemJson)
-        assertTrue(""""LocationType":"Remote"""" in itemJson, itemJson)
-        assertTrue(""""ImageTags":{"Primary":"tag1"}""" in itemJson, itemJson)
+        assertTrue(""""Type":"CollectionFolder"""" in viewJson, viewJson)
+        assertTrue(""""CollectionType":"tvshows"""" in viewJson, viewJson)
+        assertTrue(""""LocationType":"Remote"""" in viewJson, viewJson)
+        assertFalse(""""UserData"""" in viewJson, viewJson)
+        assertFalse(""""MediaSources"""" in viewJson, viewJson)
 
+        val pageJson = JellyfinJson.encodeToString(
+            JellyfinItemPage(
+                items = listOf(
+                    JellyfinItem.Movie(
+                        id = "movie-1",
+                        name = "Movie",
+                        imageTags = mapOf(ImageType.PRIMARY to "tag1"),
+                    ),
+                    JellyfinItem.Series(
+                        id = "series-1",
+                        name = "Series",
+                    ),
+                    JellyfinItem.Season(
+                        id = "season-1",
+                        name = "Season 1",
+                        indexNumber = 1,
+                        parentId = "series-1",
+                        seriesId = "series-1",
+                        seriesName = "Series",
+                        childCount = 10,
+                    ),
+                    JellyfinItem.Episode(
+                        id = "episode-1",
+                        name = "Pilot",
+                        indexNumber = 1,
+                        parentIndexNumber = 1,
+                        parentId = "season-1",
+                        seriesId = "series-1",
+                        seriesName = "Series",
+                        seasonId = "season-1",
+                    ),
+                ),
+            ),
+        )
+        assertTrue(""""Type":"Movie"""" in pageJson, pageJson)
+        assertTrue(""""ImageTags":{"Primary":"tag1"}""" in pageJson, pageJson)
+        assertTrue(""""Type":"Series"""" in pageJson, pageJson)
+        assertTrue(""""Type":"Season"""" in pageJson, pageJson)
+        assertTrue(""""Type":"Episode"""" in pageJson, pageJson)
+    }
+
+    @Test
+    fun `media source and media stream enums serialize to expected Jellyfin JSON names`() {
         val sourceJson = JellyfinJson.encodeToString(
             MediaSourceInfo(
                 id = "1",

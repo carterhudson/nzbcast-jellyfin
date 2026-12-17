@@ -9,7 +9,7 @@ import kotlin.test.assertNull
 
 class UserDataTest {
     private val core = FakeCore()
-    private val items = JellyfinItems(ItemImages())
+    private val images = ItemImages()
 
     @Test
     fun `a movie's marks are both as they are, not only the one changed`() = runBlocking {
@@ -21,7 +21,7 @@ class UserDataTest {
         )
         val marks = core.userData(
             ref = ItemRef.Movie(3),
-            items = items,
+            images = images,
         )
         assertEquals(true, marks?.played)
         assertEquals(true, marks?.isFavorite)
@@ -51,7 +51,7 @@ class UserDataTest {
                 season = 1,
                 episode = 2,
             ),
-            items = items,
+            images = images,
         )
         assertEquals(true, marks?.played)
     }
@@ -61,7 +61,7 @@ class UserDataTest {
         assertNull(
             core.userData(
                 ref = ItemRef.Series(9),
-                items = items,
+                images = images,
             ),
         )
     }

@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 
 class ContinueItemsTest {
     private val core = FakeCore()
-    private val items = JellyfinItems(ItemImages())
+    private val images = ItemImages()
 
     init {
         // Show 1 stopped part way into episode 2; show 2 is on to episode 3, not started; movie 3 stopped part way.
@@ -82,7 +82,7 @@ class ContinueItemsTest {
         started: Boolean,
     ) = runBlocking {
         core.continueItems(
-            items = items,
+            images = images,
             only = only,
             started = started,
         ).map { it.id }

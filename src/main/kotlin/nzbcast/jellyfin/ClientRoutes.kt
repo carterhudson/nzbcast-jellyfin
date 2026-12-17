@@ -11,18 +11,17 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** Calls clients make on start that NzbCast has nothing behind: answered empty so the client carries on. */
-internal fun Route.clientRoutes(items: JellyfinItems) {
+internal fun Route.clientRoutes() {
     for (prefix in listOf("", "/Users/{userId}")) {
-        get("$prefix/Views") { call.respondJellyfin(BaseItemDtoQueryResult(items.views())) }
+        get("$prefix/Views") { call.respondJellyfin(JellyfinItemPage(libraryViews())) }
     }
-    get("/UserViews") { call.respondJellyfin(BaseItemDtoQueryResult(items.views())) }
-    val empty = BaseItemDtoQueryResult(emptyList())
+    get("/UserViews") { call.respondJellyfin(JellyfinItemPage(libraryViews())) }
     for (prefix in listOf("", "/Users/{userId}")) {
-        get("$prefix/Items/{itemId}/LocalTrailers") { call.respondJellyfin(emptyList<BaseItemDto>()) }
-        get("$prefix/Items/{itemId}/SpecialFeatures") { call.respondJellyfin(emptyList<BaseItemDto>()) }
+        get("$prefix/Items/{itemId}/LocalTrailers") { call.respondJellyfin(emptyList<JellyfinItem>()) }
+        get("$prefix/Items/{itemId}/SpecialFeatures") { call.respondJellyfin(emptyList<JellyfinItem>()) }
     }
-    get("/Persons") { call.respondJellyfin(empty) }
-    get("/LiveTv/Programs/Recommended") { call.respondJellyfin(empty) }
+    get("/Persons") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
+    get("/LiveTv/Programs/Recommended") { call.respondJellyfin(JellyfinItemPage.EMPTY) }
     get("/Localization/Cultures") { call.respondJellyfin(emptyList<String>()) }
     get("/Items/Filters2") {
         call.respondJellyfin(

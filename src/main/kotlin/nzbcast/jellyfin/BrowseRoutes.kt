@@ -17,27 +17,23 @@ import nzbcast.shared.TitleDetail
  */
 internal fun Route.browseRoutes(
     core: NzbCore,
-    items: JellyfinItems,
     images: ItemImages,
 ) {
     /** [this] with the shows and movies in My List marked favorites, which lists from TMDB do not know. */
-    suspend fun List<BaseItemDto>.withFavorites(): List<BaseItemDto> {
+    suspend fun List<JellyfinItem>.withFavorites(): List<JellyfinItem> {
         val favorites = core.myList().map { title ->
             when (title.type) {
                 MediaType.SHOW -> ItemRef.Series(title.tmdbId).id()
                 MediaType.MOVIE -> ItemRef.Movie(title.tmdbId).id()
             }
         }.toSet()
-        return map { item ->
-            if (item.id !in favorites) return@map item
-            item.copy(userData = (item.userData ?: UserItemDataDto(key = item.id)).copy(isFavorite = true))
-        }
+        return map { item -> if (item.id in favorites) item.markFavorite() else item }
     }
 
     // Empty when TMDB cannot be reached, as search is.
-    suspend fun trendingShows() = core.trending(MediaType.SHOW).orEmpty().map { items.series(it) }
+    suspend fun trendingShows() = core.trending(MediaType.SHOW).orEmpty().map { it.toJellyfinItem(images) }
 
-    suspend fun trendingMovies() = core.trending(MediaType.MOVIE).orEmpty().map { items.movie(it) }
+    suspend fun trendingMovies() = core.trending(MediaType.MOVIE).orEmpty().map { it.toJellyfinItem(images) }
 
     suspend fun ApplicationCall.movie(tmdbId: Int): TitleDetail? {
         val outcome = core.detail(
@@ -59,22 +55,32 @@ internal fun Route.browseRoutes(
         return null
     }
 
-    suspend fun ApplicationCall.seasons(tmdbId: Int): List<BaseItemDto>? {
+    suspend fun ApplicationCall.seasons(tmdbId: Int): List<JellyfinItem.Season>? {
         val show = show(tmdbId) ?: return null
-        return show.seasons.filter { it.episodeCount > 0 }.map { items.season(show, it) }
+        return show.seasons.filter { it.episodeCount > 0 }.map {
+            it.toJellyfinItem(
+                show = show,
+                images = images,
+            )
+        }
     }
 
     /** Episodes of [seasons], or of every regular season. */
     suspend fun ApplicationCall.episodes(
         tmdbId: Int,
         seasons: List<Int>?,
-    ): List<BaseItemDto>? {
+    ): List<JellyfinItem.Episode>? {
         val show = show(tmdbId) ?: return null
         return (seasons ?: show.seasons.filter { it.number > 0 }.map { it.number }).flatMap { season ->
             core.episodes(
                 tmdbId = tmdbId,
                 season = season,
-            ).orEmpty().map { items.episode(show, it) }
+            ).orEmpty().map {
+                it.toJellyfinItem(
+                    show = show,
+                    images = images,
+                )
+            }
         }
     }
 
@@ -82,10 +88,10 @@ internal fun Route.browseRoutes(
         query: String,
         shows: Boolean,
         movies: Boolean,
-    ): List<BaseItemDto> = core.search(query).orEmpty().mapNotNull { title ->
+    ): List<JellyfinItem> = core.search(query).orEmpty().mapNotNull { title ->
         when (title.type) {
-            MediaType.SHOW -> items.series(title).takeIf { shows }
-            MediaType.MOVIE -> items.movie(title).takeIf { movies }
+            MediaType.SHOW -> title.toJellyfinItem(images).takeIf { shows }
+            MediaType.MOVIE -> title.toJellyfinItem(images).takeIf { movies }
         }
     }
 
@@ -100,8 +106,8 @@ internal fun Route.browseRoutes(
             val found = when {
                 favorites -> core.myList().mapNotNull { title ->
                     when (title.type) {
-                        MediaType.SHOW -> items.series(title).takeIf { wants(BaseItemKind.SERIES) }
-                        MediaType.MOVIE -> items.movie(title).takeIf { wants(BaseItemKind.MOVIE) }
+                        MediaType.SHOW -> title.toJellyfinItem(images).takeIf { wants(BaseItemKind.SERIES) }
+                        MediaType.MOVIE -> title.toJellyfinItem(images).takeIf { wants(BaseItemKind.MOVIE) }
                     }
                 }
                 search != null -> search(
@@ -117,7 +123,7 @@ internal fun Route.browseRoutes(
                 parent is ItemRef.Series && BaseItemKind.EPISODE in types -> return@get call.respondJellyfin(
                     core.episodePage(
                         show = call.show(parent.tmdbId) ?: return@get,
-                        items = items,
+                        images = images,
                         startIndex = call.startIndex(),
                         limit = call.limit(),
                     ),
@@ -142,25 +148,25 @@ internal fun Route.browseRoutes(
             call.respondJellyfin(latest.take(call.limit() ?: 16).withFavorites())
         }
         get("$prefix/Items/{itemId}") {
-            val item = when (val ref = itemRef(call.parameters["itemId"].orEmpty())) {
+            val item: JellyfinItem = when (val ref = itemRef(call.parameters["itemId"].orEmpty())) {
                 null -> return@get call.respond(HttpStatusCode.NotFound)
-                ItemRef.ShowsView -> items.showsView()
-                ItemRef.MoviesView -> items.moviesView()
-                is ItemRef.Movie -> items.movie(call.movie(ref.tmdbId) ?: return@get)
-                is ItemRef.Series -> items.series(call.show(ref.tmdbId) ?: return@get)
+                ItemRef.ShowsView -> showsView()
+                ItemRef.MoviesView -> moviesView()
+                is ItemRef.Movie -> (call.movie(ref.tmdbId) ?: return@get).toJellyfinItem(images)
+                is ItemRef.Series -> (call.show(ref.tmdbId) ?: return@get).toJellyfinItem(images)
                 is ItemRef.Season -> call.seasons(ref.tmdbId)?.firstOrNull { it.indexNumber == ref.season }
                 is ItemRef.Episode -> call.episodes(
                     tmdbId = ref.tmdbId,
                     seasons = listOf(ref.season),
                 )?.firstOrNull { it.indexNumber == ref.episode }
             } ?: return@get call.respond(HttpStatusCode.NotFound)
-            call.respondJellyfin(item)
+            call.respondJellyfin<JellyfinItem>(item)
         }
     }
     get("/Shows/{seriesId}/Seasons") {
         val series = itemRef(call.parameters["seriesId"].orEmpty()) as? ItemRef.Series
             ?: return@get call.respond(HttpStatusCode.NotFound)
-        call.respondJellyfin(BaseItemDtoQueryResult(call.seasons(series.tmdbId) ?: return@get))
+        call.respondJellyfin(JellyfinItemPage(call.seasons(series.tmdbId) ?: return@get))
     }
     // Swiftfin puts the season's id where the show's goes; either names the show.
     get("/Shows/{seriesId}/Episodes") {
@@ -176,7 +182,7 @@ internal fun Route.browseRoutes(
                 tmdbId = tmdbId,
                 seasons = (current.season - 1..current.season + 1).filter { it > 0 },
             ) ?: return@get
-            return@get call.respondJellyfin(BaseItemDtoQueryResult(nearby.around { it.id == adjacentTo }))
+            return@get call.respondJellyfin(JellyfinItemPage(nearby.around { it.id == adjacentTo }))
         }
         val season = (call.query(JellyfinQuery.SEASON_ID)?.let(::itemRef) as? ItemRef.Season)?.season
             ?: call.query(JellyfinQuery.SEASON)?.toIntOrNull()
@@ -191,13 +197,13 @@ internal fun Route.browseRoutes(
         val similar = when (val ref = itemRef(call.parameters["itemId"].orEmpty())) {
             is ItemRef.Series -> (call.show(ref.tmdbId) ?: return@get).similar
                 .filter { it.type == MediaType.SHOW }
-                .map { items.series(it) }
+                .map { it.toJellyfinItem(images) }
             is ItemRef.Movie -> (call.movie(ref.tmdbId) ?: return@get).similar
                 .filter { it.type == MediaType.MOVIE }
-                .map { items.movie(it) }
+                .map { it.toJellyfinItem(images) }
             else -> emptyList()
         }
-        call.respondJellyfin(BaseItemDtoQueryResult(similar.take(call.limit() ?: similar.size).withFavorites()))
+        call.respondJellyfin(JellyfinItemPage(similar.take(call.limit() ?: similar.size).withFavorites()))
     }
     for (path in listOf("/Items/{itemId}/Images/{kind}", "/Items/{itemId}/Images/{kind}/{index}")) {
         get(path) {
@@ -207,7 +213,6 @@ internal fun Route.browseRoutes(
                 itemId = itemId,
                 kind = kind,
                 signedIn = core.isSignedIn(jellyfinToken(call.request.headers, call.request.queryParameters)),
-                items = items,
                 images = images,
             ) ?: return@get call.respond(HttpStatusCode.NotFound)
             val width = (call.query(JellyfinQuery.MAX_WIDTH) ?: call.query(JellyfinQuery.FILL_WIDTH))?.toIntOrNull()
@@ -225,7 +230,6 @@ internal suspend fun NzbCore.imageUrl(
     itemId: String,
     kind: String,
     signedIn: Boolean,
-    items: JellyfinItems,
     images: ItemImages,
 ): String? {
     val imageType = ImageType.parse(kind) ?: return null
@@ -237,9 +241,9 @@ internal suspend fun NzbCore.imageUrl(
     // Building the item remembers its pictures.
     when (val ref = itemRef(itemId)) {
         is ItemRef.Series -> (detail(type = MediaType.SHOW, tmdbId = ref.tmdbId) as? Outcome.Ok)?.value
-            ?.let { items.series(it) }
+            ?.toJellyfinItem(images)
         is ItemRef.Movie -> (detail(type = MediaType.MOVIE, tmdbId = ref.tmdbId) as? Outcome.Ok)?.value
-            ?.let { items.movie(it) }
+            ?.toJellyfinItem(images)
         else -> return null
     }
     return images.get(
@@ -255,42 +259,31 @@ internal fun <T> List<T>.around(isCurrent: (T) -> Boolean): List<T> {
     return subList(maxOf(0, index - 1), minOf(size, index + 2))
 }
 
-/** The part of [this] the client asked for with StartIndex and Limit. */
-private fun List<BaseItemDto>.page(call: ApplicationCall): BaseItemDtoQueryResult = page(
-    startIndex = call.startIndex(),
-    limit = call.limit(),
-)
-
-internal fun List<BaseItemDto>.page(
-    startIndex: Int,
-    limit: Int?,
-    totalRecordCount: Int = size,
-): BaseItemDtoQueryResult = BaseItemDtoQueryResult(
-    items = drop(startIndex).take(limit ?: size),
-    totalRecordCount = totalRecordCount,
-    startIndex = startIndex,
-)
-
 /**
  * Every regular season's episodes of [show], the page asked for. A season is a call, so seasons load only until the
  * page is filled, and the total then comes from the seasons' episode counts.
  */
 internal suspend fun NzbCore.episodePage(
     show: TitleDetail,
-    items: JellyfinItems,
+    images: ItemImages,
     startIndex: Int,
     limit: Int?,
-): BaseItemDtoQueryResult {
+): JellyfinItemPage {
     val seasons = show.seasons.filter { it.number > 0 }
     val enough = startIndex.toLong() + (limit ?: Int.MAX_VALUE)
-    val found = mutableListOf<BaseItemDto>()
+    val found = mutableListOf<JellyfinItem>()
     var loadedSeasons = 0
     for (season in seasons) {
         if (found.size >= enough) break
         found += episodes(
             tmdbId = show.summary.tmdbId,
             season = season.number,
-        ).orEmpty().map { items.episode(show, it) }
+        ).orEmpty().map {
+            it.toJellyfinItem(
+                show = show,
+                images = images,
+            )
+        }
         loadedSeasons++
     }
     val counted = seasons.sumOf { it.episodeCount }

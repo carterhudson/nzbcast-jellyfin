@@ -43,7 +43,7 @@ class EpisodePageTest {
     ) = runBlocking {
         core.episodePage(
             show = show,
-            items = JellyfinItems(ItemImages()),
+            images = ItemImages(),
             startIndex = startIndex,
             limit = limit,
         )
@@ -66,7 +66,10 @@ class EpisodePageTest {
             startIndex = 12,
             limit = 5,
         )
-        assertEquals(listOf(2), page.items.map { it.parentIndexNumber }.distinct())
+        assertEquals(
+            expected = listOf(2),
+            actual = page.items.filterIsInstance<JellyfinItem.Episode>().map { it.parentIndexNumber }.distinct(),
+        )
         assertEquals(30, page.totalRecordCount)
     }
 

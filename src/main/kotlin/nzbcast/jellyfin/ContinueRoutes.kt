@@ -18,15 +18,15 @@ import nzbcast.shared.PlayTarget
  */
 internal fun Route.continueRoutes(
     core: NzbCore,
-    items: JellyfinItems,
+    images: ItemImages,
 ) {
-    suspend fun ApplicationCall.nextUp(started: Boolean): BaseItemDtoQueryResult {
+    suspend fun ApplicationCall.nextUp(started: Boolean): JellyfinItemPage {
         val found = core.continueItems(
-            items = items,
+            images = images,
             only = (query(JellyfinQuery.SERIES_ID) ?: query(JellyfinQuery.PARENT_ID))?.let(::itemRef),
             started = started,
         )
-        return BaseItemDtoQueryResult(found.take(limit() ?: found.size))
+        return JellyfinItemPage(found.take(limit() ?: found.size))
     }
 
     get("/UserItems/Resume") { call.respondJellyfin(call.nextUp(started = true)) }
@@ -39,10 +39,10 @@ internal fun Route.continueRoutes(
  * [started] (Resume), the rest otherwise (Next Up, which is for shows only).
  */
 internal suspend fun NzbCore.continueItems(
-    items: JellyfinItems,
+    images: ItemImages,
     only: ItemRef?,
     started: Boolean,
-): List<BaseItemDto> = coroutineScope {
+): List<JellyfinItem> = coroutineScope {
     continueWatching()
         .filter { title ->
             when (only) {
@@ -58,11 +58,11 @@ internal suspend fun NzbCore.continueItems(
                 when (title.type) {
                     MediaType.SHOW -> nextEpisode(
                         tmdbId = title.tmdbId,
-                        items = items,
+                        images = images,
                     )
                     MediaType.MOVIE -> (detail(type = MediaType.MOVIE, tmdbId = title.tmdbId) as? Outcome.Ok)
                         ?.value
-                        ?.let { items.movie(it) }
+                        ?.toJellyfinItem(images)
                 }
             }
         }
@@ -73,8 +73,8 @@ internal suspend fun NzbCore.continueItems(
 
 private suspend fun NzbCore.nextEpisode(
     tmdbId: Int,
-    items: JellyfinItems,
-): BaseItemDto? {
+    images: ItemImages,
+): JellyfinItem.Episode? {
     val show = (detail(type = MediaType.SHOW, tmdbId = tmdbId) as? Outcome.Ok)?.value ?: return null
     val target = show.resume?.target as? PlayTarget.Episode ?: return null
     val episodes = episodes(
@@ -82,5 +82,8 @@ private suspend fun NzbCore.nextEpisode(
         season = target.season,
     )
     val episode = (episodes as? Outcome.Ok)?.value?.firstOrNull { it.number == target.episode } ?: return null
-    return items.episode(show, episode)
+    return episode.toJellyfinItem(
+        show = show,
+        images = images,
+    )
 }

@@ -19,7 +19,6 @@ internal fun shouldLogUnanswered(path: String): Boolean = path.lowercase() !in I
  */
 internal fun Route.jellyfinApiRoutes(core: NzbCore) {
     val images = ItemImages()
-    val items = JellyfinItems(images)
     val picked = PickedStreams(core)
 
     fun Route.mountJellyfin(basePath: String) {
@@ -29,18 +28,17 @@ internal fun Route.jellyfinApiRoutes(core: NzbCore) {
                     core = core,
                     basePath = basePath,
                 )
-                clientRoutes(items)
+                clientRoutes()
                 continueRoutes(
                     core = core,
-                    items = items,
+                    images = images,
                 )
                 userDataRoutes(
                     core = core,
-                    items = items,
+                    images = images,
                 )
                 browseRoutes(
                     core = core,
-                    items = items,
                     images = images,
                 )
                 playbackRoutes(

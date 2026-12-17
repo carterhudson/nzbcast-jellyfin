@@ -14,7 +14,6 @@ class ImageUrlTest {
         )
     }
     private val images = ItemImages()
-    private val items = JellyfinItems(images)
     private val showId = ItemRef.Series(1).id()
 
     private fun imageUrl(
@@ -25,7 +24,6 @@ class ImageUrlTest {
             itemId = showId,
             kind = kind,
             signedIn = signedIn,
-            items = items,
             images = images,
         )
     }

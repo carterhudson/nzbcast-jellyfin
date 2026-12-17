@@ -19,7 +19,7 @@ import nzbcast.shared.WatchedChange
  */
 internal fun Route.userDataRoutes(
     core: NzbCore,
-    items: JellyfinItems,
+    images: ItemImages,
 ) {
     /** False when TMDB cannot be reached for the title. Only shows and movies can be favorites. */
     suspend fun setFavorite(
@@ -79,7 +79,7 @@ internal fun Route.userDataRoutes(
         if (!change(ref)) return respond(HttpStatusCode.ServiceUnavailable)
         val marks = core.userData(
             ref = ref,
-            items = items,
+            images = images,
         ) ?: return respond(HttpStatusCode.ServiceUnavailable)
         respondJellyfin(marks)
     }
@@ -113,22 +113,32 @@ internal fun Route.userDataRoutes(
 /** The viewer's marks on [ref] as they are now; null when TMDB cannot be reached. */
 internal suspend fun NzbCore.userData(
     ref: ItemRef,
-    items: JellyfinItems,
+    images: ItemImages,
 ): UserItemDataDto? {
     val unmarked = UserItemDataDto(key = ref.id())
     val [type, tmdbId] = titleOf(ref) ?: return unmarked
     val title = (detail(type = type, tmdbId = tmdbId) as? Outcome.Ok)?.value ?: return null
     return when (ref) {
-        is ItemRef.Movie -> items.movie(title).userData
-        is ItemRef.Series -> items.series(title).userData
+        is ItemRef.Movie -> title.toJellyfinItem(images).userData
+        is ItemRef.Series -> title.toJellyfinItem(images).userData
         is ItemRef.Season -> title.seasons.firstOrNull { it.number == ref.season }
-            ?.let { items.season(title, it).userData }
+            ?.let {
+                it.toJellyfinItem(
+                    show = title,
+                    images = images,
+                ).userData
+            }
         is ItemRef.Episode -> {
             val episodes = episodes(
                 tmdbId = ref.tmdbId,
                 season = ref.season,
             ) as? Outcome.Ok ?: return null
-            episodes.value.firstOrNull { it.number == ref.episode }?.let { items.episode(title, it).userData }
+            episodes.value.firstOrNull { it.number == ref.episode }?.let {
+                it.toJellyfinItem(
+                    show = title,
+                    images = images,
+                ).userData
+            }
         }
         else -> null
     } ?: unmarked
