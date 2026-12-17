@@ -277,6 +277,6 @@ internal class JellyfinItems(private val images: ItemImages) {
         runTimeTicks = runTimeTicks,
         mediaStreams = emptyList(),
         defaultAudioStreamIndex = null,
-        directStreamUrl = "/jellyfin/Videos/$id/stream.mkv?static=true",
+        directStreamUrl = "/Videos/$id/stream.mkv?static=true",
     )
 }

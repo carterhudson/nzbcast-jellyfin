@@ -11,16 +11,34 @@ class SignInRequiredTest {
     @Test
     fun `finding the server, signing in and images need no token, browsing and playing do`() {
         listOf(
+            "/System/Info/Public",
+            "/users/authenticatebyname",
+            "/Items/2100000001000000000000000000000/Images/Primary",
+            "/Users/6e7a62636173740000000000000000b2/Images/Primary",
+            "/UserImage",
+            "/socket",
             "/jellyfin/System/Info/Public",
             "/jellyfin/users/authenticatebyname",
             "/jellyfin/Items/2100000001000000000000000000000/Images/Primary",
+            "/jellyfin/Users/6e7a62636173740000000000000000b2/Images/Primary",
             "/jellyfin/UserImage",
+            "/jellyfin/socket",
         ).forEach { assertTrue(isPublicPath(it), it) }
         listOf(
+            "/Users/Me",
+            "/Items/2100000001000000000000000000000/PlaybackInfo",
+            "/Videos/2100000001000000000000000000000/stream.mkv",
             "/jellyfin/Users/Me",
             "/jellyfin/Items/2100000001000000000000000000000/PlaybackInfo",
             "/jellyfin/Videos/2100000001000000000000000000000/stream.mkv",
         ).forEach { assertFalse(isPublicPath(it), it) }
+    }
+
+    @Test
+    fun `browser noise is excluded from unanswered Jellyfin route logs`() {
+        assertFalse(shouldLogUnanswered("/favicon.ico"))
+        assertFalse(shouldLogUnanswered("/robots.txt"))
+        assertTrue(shouldLogUnanswered("/Library/MediaFolders"))
     }
 
     @Test

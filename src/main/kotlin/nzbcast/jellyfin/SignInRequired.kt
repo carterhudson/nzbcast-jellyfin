@@ -1,6 +1,7 @@
 package nzbcast.jellyfin
 
 import io.ktor.http.Headers
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.createRouteScopedPlugin
@@ -9,27 +10,39 @@ import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.RouteSelector
+import io.ktor.server.routing.RouteSelectorEvaluation
+import io.ktor.server.routing.RoutingResolveContext
 import nzbcast.api.NzbCore
 
 // What a client needs before it has signed in: finding the server, its users and branding, and signing in. Images
 // too, which clients load without a token, as Jellyfin serves them; and the socket, which carries only keep-alives.
 private val PUBLIC_PATH = Regex(
-    """(?i)^/jellyfin/(System/Info/Public|System/Ping|Users/Public|Users/AuthenticateByName|Branding/.*|""" +
-        """QuickConnect/Enabled|Items/[^/]+/Images(/.*)?|UserImage|socket)$""",
+    """(?i)^(?:/jellyfin)?/(System/Info/Public|System/Ping|Users/Public|Users/AuthenticateByName|""" +
+        """Branding/.*|QuickConnect/Enabled|Items/[^/]+/Images(/.*)?|Users/[^/]+/Images(/.*)?|""" +
+        """UserImage|socket)$""",
 )
 
 internal fun isPublicPath(path: String) = PUBLIC_PATH.matches(path)
 
 /**
- * Answers 401 to requests under this route without a token from signing in, and to all of them until the server has
- * a password.
+ * Answers 401 to requests under [build] without a token from signing in, and to all of them until the server has a
+ * password. Uses a transparent selector so mounting at root leaves the server's own routes untouched.
  */
-internal fun Route.signInRequired(core: NzbCore) {
-    install(
+internal fun Route.signInRequired(
+    core: NzbCore,
+    build: Route.() -> Unit,
+): Route {
+    val gated = createChild(SignInRequiredSelector)
+    gated.install(
         createRouteScopedPlugin("SignInRequired") {
             onCall { call ->
+                if (call.request.httpMethod == HttpMethod.Options) return@onCall
                 if (isPublicPath(call.request.path())) return@onCall
-                val token = jellyfinToken(call.request.headers, call.request.queryParameters)
+                val token = jellyfinToken(
+                    headers = call.request.headers,
+                    query = call.request.queryParameters,
+                )
                 if (core.isSignedIn(token)) return@onCall
                 val reason = if (token == null) "no token" else "a token from an old sign-in"
                 println("Jellyfin request refused, $reason: ${call.request.httpMethod.value} ${call.request.path()}")
@@ -37,6 +50,17 @@ internal fun Route.signInRequired(core: NzbCore) {
             }
         },
     )
+    gated.build()
+    return gated
+}
+
+private object SignInRequiredSelector : RouteSelector() {
+    override suspend fun evaluate(
+        context: RoutingResolveContext,
+        segmentIndex: Int,
+    ): RouteSelectorEvaluation = RouteSelectorEvaluation.Transparent
+
+    override fun toString() = "(sign-in required)"
 }
 
 /**

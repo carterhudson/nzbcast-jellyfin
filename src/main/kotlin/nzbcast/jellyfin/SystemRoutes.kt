@@ -14,14 +14,17 @@ import io.ktor.server.routing.post
  * Finding the server and signing in. Any name signs in as the one user, with the server's password. Until the
  * password is set on the server's settings page, signing in is refused.
  */
-internal fun Route.systemRoutes(core: NzbCore) {
+internal fun Route.systemRoutes(
+    core: NzbCore,
+    basePath: String = "",
+) {
     fun user() = UserDto(
         hasPassword = true,
         hasConfiguredPassword = true,
     )
 
-    get("/System/Info/Public") { call.respondJellyfin(PublicSystemInfo(localAddress = call.jellyfinAddress())) }
-    get("/System/Info") { call.respondJellyfin(PublicSystemInfo(localAddress = call.jellyfinAddress())) }
+    get("/System/Info/Public") { call.respondJellyfin(PublicSystemInfo(localAddress = call.jellyfinAddress(basePath))) }
+    get("/System/Info") { call.respondJellyfin(PublicSystemInfo(localAddress = call.jellyfinAddress(basePath))) }
     get("/System/Ping") { call.respondText("\"Jellyfin Server\"") }
     get("/Users/Public") { call.respondJellyfin(listOf(user())) }
     post("/Users/AuthenticateByName") {
@@ -45,8 +48,8 @@ internal fun Route.systemRoutes(core: NzbCore) {
 }
 
 /** The address clients reach this API at, as they asked for it. */
-internal fun ApplicationCall.jellyfinAddress(): String =
-    "http://${request.headers[HttpHeaders.Host].orEmpty()}/jellyfin"
+internal fun ApplicationCall.jellyfinAddress(basePath: String = ""): String =
+    "http://${request.headers[HttpHeaders.Host].orEmpty()}$basePath"
 
 /** The DeviceId in the client's `Authorization: MediaBrowser ...` header, which names its session. */
 private fun ApplicationCall.deviceId(): String =

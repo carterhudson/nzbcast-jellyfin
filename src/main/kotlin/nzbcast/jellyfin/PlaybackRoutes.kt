@@ -27,8 +27,10 @@ private const val MAX_REJECTED_RELEASES = 5
  * Playing an episode or a movie. PlaybackInfo picks a release the way the TV does and describes its tracks; the client
  * then asks for /Videos/{id}/stream, which redirects to the release's stream with its HTTP ranges.
  */
-internal fun Route.playbackRoutes(core: NzbCore) {
-    val picked = PickedStreams(core)
+internal fun Route.playbackRoutes(
+    core: NzbCore,
+    picked: PickedStreams,
+) {
 
     suspend fun ApplicationCall.playbackInfo() {
         val itemId = parameters["itemId"].orEmpty()
@@ -185,6 +187,6 @@ private fun ProbedMedia.toSource(
         defaultAudioStreamIndex = tracks.audioIndex,
         // Jellyfin's -1 starts with subtitles off.
         defaultSubtitleStreamIndex = tracks.subtitleIndex ?: -1,
-        directStreamUrl = "/jellyfin/Videos/$itemId/stream.$container?static=true",
+        directStreamUrl = "/Videos/$itemId/stream.$container?static=true",
     )
 }
