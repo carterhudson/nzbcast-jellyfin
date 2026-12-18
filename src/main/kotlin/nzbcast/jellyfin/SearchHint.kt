@@ -15,6 +15,7 @@ internal data class SearchHint(
     val productionYear: Int? = null,
     val primaryImageTag: String? = null,
     val isFolder: Boolean = false,
+    val artists: List<String> = emptyList(),
 )
 
 /** Builds a [SearchHint] from a title summary, remembering its poster in [images]. */

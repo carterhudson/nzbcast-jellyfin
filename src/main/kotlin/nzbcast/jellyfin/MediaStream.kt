@@ -19,4 +19,10 @@ internal sealed interface MediaStream {
     val displayTitle: String?
     val isDefault: Boolean
     val isExternal: Boolean
+    val isInterlaced: Boolean
+    val isForced: Boolean
+    val isHearingImpaired: Boolean
+    val isOriginal: Boolean
+    val isTextSubtitleStream: Boolean
+    val supportsExternalStream: Boolean
 }

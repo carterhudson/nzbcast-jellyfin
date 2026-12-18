@@ -19,15 +19,23 @@ internal data class MediaSourceInfo(
     val protocol: MediaProtocol = MediaProtocol.FILE,
     val type: MediaSourceType = MediaSourceType.DEFAULT,
     val isRemote: Boolean = false,
+    val readAtNativeFramerate: Boolean = false,
+    val ignoreDts: Boolean = false,
+    val ignoreIndex: Boolean = false,
+    val genPtsInput: Boolean = false,
     val supportsDirectPlay: Boolean = true,
     val supportsDirectStream: Boolean = true,
     val supportsTranscoding: Boolean = false,
+    val isInfiniteStream: Boolean = false,
     val requiresOpening: Boolean = false,
     val requiresClosing: Boolean = false,
+    val requiresLooping: Boolean = false,
     val path: String? = null,
     val size: Long? = null,
     val bitrate: Long? = null,
     val supportsProbing: Boolean = true,
+    val transcodingSubProtocol: MediaStreamProtocol = MediaStreamProtocol.HTTP,
+    val hasSegments: Boolean = false,
 )
 
 /** Maps probed release tracks and container metadata into a Jellyfin [MediaSourceInfo]. */

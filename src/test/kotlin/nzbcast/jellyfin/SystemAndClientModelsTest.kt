@@ -11,6 +11,10 @@ class SystemAndClientModelsTest {
         assertTrue(""""Version":"12.0.0"""" in systemJson, systemJson)
         assertTrue(""""WebSocketPortNumber":8700""" in systemJson, systemJson)
         assertTrue(""""HasPendingRestart":false""" in systemJson, systemJson)
+        assertTrue(
+            actual = """"IsShuttingDown":false""" in systemJson,
+            message = systemJson,
+        )
 
         val endpointJson = JellyfinJson.encodeToString(EndpointInfo())
         assertTrue(""""IsLocal":true""" in endpointJson, endpointJson)
@@ -35,8 +39,78 @@ class SystemAndClientModelsTest {
         assertTrue(""""Id":"usersettings"""" in prefsJson, prefsJson)
         assertTrue(""""SortBy":"SortName"""" in prefsJson, prefsJson)
         assertTrue(""""CustomPrefs":{}""" in prefsJson, prefsJson)
+        assertTrue(
+            actual = """"ScrollDirection":"Horizontal"""" in prefsJson,
+            message = prefsJson,
+        )
+        assertTrue(
+            actual = """"SortOrder":"Ascending"""" in prefsJson,
+            message = prefsJson,
+        )
 
         val configJson = JellyfinJson.encodeToString(UserConfiguration())
         assertTrue(""""SubtitleMode":"Default"""" in configJson, configJson)
+
+        val authenticationJson = JellyfinJson.encodeToString(
+            AuthenticationResult(
+                sessionInfo = SessionInfoDto(id = "session-1"),
+                accessToken = "token-1",
+            ),
+        )
+        assertTrue(
+            actual = """"SyncPlayAccess":"None"""" in authenticationJson,
+            message = authenticationJson,
+        )
+        assertTrue(
+            actual = """"EnableAllDevices":true""" in authenticationJson,
+            message = authenticationJson,
+        )
+        assertTrue(
+            actual = """"InvalidLoginAttemptCount":0""" in authenticationJson,
+            message = authenticationJson,
+        )
+        assertTrue(
+            actual = """"SupportsMediaControl":false""" in authenticationJson,
+            message = authenticationJson,
+        )
+        assertTrue(
+            actual = """"PlayableMediaTypes":["Video"]""" in authenticationJson,
+            message = authenticationJson,
+        )
+        assertTrue(
+            actual = """"LastActivityDate":"1970-01-01T00:00:00Z"""" in authenticationJson,
+            message = authenticationJson,
+        )
+        assertTrue(
+            actual = """"SupportedCommands":[]""" in authenticationJson,
+            message = authenticationJson,
+        )
+
+        val userDataJson = JellyfinJson.encodeToString(
+            UserItemDataDto(
+                key = "abc",
+                played = true,
+            ),
+        )
+        assertTrue(
+            actual = """"ItemId":"abc"""" in userDataJson,
+            message = userDataJson,
+        )
+        assertTrue(
+            actual = """"PlayCount":1""" in userDataJson,
+            message = userDataJson,
+        )
+
+        val searchHintJson = JellyfinJson.encodeToString(
+            SearchHint(
+                id = "movie-1",
+                name = "Movie",
+                type = BaseItemKind.MOVIE,
+            ),
+        )
+        assertTrue(
+            actual = """"Artists":[]""" in searchHintJson,
+            message = searchHintJson,
+        )
     }
 }

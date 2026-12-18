@@ -15,6 +15,7 @@ internal data class SystemInfo(
     val canSelfRestart: Boolean = false,
     val canLaunchWebBrowser: Boolean = false,
     val hasPendingRestart: Boolean = false,
+    val isShuttingDown: Boolean = false,
     val hasUpdateAvailable: Boolean = false,
     val supportsLibraryMonitor: Boolean = false,
     val webSocketPortNumber: Int = 8700,

@@ -132,6 +132,34 @@ class JellyfinEnumsTest {
         assertTrue(""""Type":"Subtitle"""" in sourceJson, sourceJson)
         assertTrue(""""DeliveryMethod":"Embed"""" in sourceJson, sourceJson)
         assertTrue(""""IsTextSubtitleStream":true""" in sourceJson, sourceJson)
+        assertTrue(
+            actual = """"TranscodingSubProtocol":"http"""" in sourceJson,
+            message = sourceJson,
+        )
+        assertTrue(
+            actual = """"HasSegments":false""" in sourceJson,
+            message = sourceJson,
+        )
+        assertTrue(
+            actual = """"ReadAtNativeFramerate":false""" in sourceJson,
+            message = sourceJson,
+        )
+        assertTrue(
+            actual = """"IsInterlaced":false""" in sourceJson,
+            message = sourceJson,
+        )
+        assertTrue(
+            actual = """"IsHearingImpaired":false""" in sourceJson,
+            message = sourceJson,
+        )
+        assertTrue(
+            actual = """"IsOriginal":false""" in sourceJson,
+            message = sourceJson,
+        )
+        assertTrue(
+            actual = """"SupportsExternalStream":false""" in sourceJson,
+            message = sourceJson,
+        )
     }
 
     @Test

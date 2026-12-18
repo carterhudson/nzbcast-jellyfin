@@ -17,9 +17,13 @@ internal data class SubtitleStream(
     override val displayTitle: String? = null,
     override val isDefault: Boolean = false,
     override val isExternal: Boolean = false,
-    val isForced: Boolean = false,
+    override val isInterlaced: Boolean = false,
+    override val isForced: Boolean = false,
+    override val isHearingImpaired: Boolean = false,
+    override val isOriginal: Boolean = false,
     val deliveryMethod: SubtitleDeliveryMethod = SubtitleDeliveryMethod.EMBED,
-    val isTextSubtitleStream: Boolean = false,
+    override val isTextSubtitleStream: Boolean = false,
+    override val supportsExternalStream: Boolean = false,
 ) : MediaStream
 
 /** Maps a probed [MediaTrack.Subtitle] to Jellyfin's subtitle stream shape. */
