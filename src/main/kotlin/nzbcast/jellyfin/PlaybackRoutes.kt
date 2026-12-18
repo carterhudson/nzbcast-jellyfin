@@ -57,6 +57,7 @@ internal fun Route.playbackRoutes(
                 mediaSources = listOf(
                     probed.toMediaSource(
                         itemId = itemId,
+                        sourceId = streamId,
                         tracks = choice,
                     ),
                 ),
@@ -70,6 +71,16 @@ internal fun Route.playbackRoutes(
         val file = parameters["file"].orEmpty().lowercase()
         if (!file.startsWith("stream") && !file.startsWith("original")) return respond(HttpStatusCode.NotFound)
         val target = itemRef(parameters["itemId"].orEmpty())?.playTarget() ?: return respond(HttpStatusCode.NotFound)
+        val requestedSourceId = query(JellyfinQuery.MEDIA_SOURCE_ID)
+        val heldStreamId = picked.held(target)?.streamId
+        if (requestedSourceId != null && requestedSourceId == heldStreamId) {
+            return respondRedirect(core.streamPath(requestedSourceId))
+        }
+        val token = jellyfinToken(
+            headers = request.headers,
+            query = request.queryParameters,
+        )
+        if (!core.isSignedIn(token)) return respond(HttpStatusCode.Unauthorized)
         val streamId = picked.streamId(target) ?: return respond(HttpStatusCode.NotFound)
         respondRedirect(core.streamPath(streamId))
     }

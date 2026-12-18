@@ -23,7 +23,32 @@ private val PUBLIC_PATH = Regex(
         """UserImage|socket)$""",
 )
 
+private val VIDEO_STREAM_PATH = Regex("""(?i)^(?:/jellyfin)?/Videos/[^/]+/(?:stream|original)[^/]*$""")
+
 internal fun isPublicPath(path: String) = PUBLIC_PATH.matches(path)
+
+internal fun isVideoStreamPath(path: String): Boolean = VIDEO_STREAM_PATH.matches(path)
+
+/** True when [path] is a video stream whose `MediaSourceId` names a stream already picked by a signed-in client. */
+internal fun hasActiveStreamAccess(
+    path: String,
+    query: Parameters,
+    core: NzbCore,
+): Boolean {
+    if (!isVideoStreamPath(path)) return false
+    val sourceId = query.firstIgnoreCase(JellyfinQuery.MEDIA_SOURCE_ID) ?: return false
+    return core.isStreaming(sourceId)
+}
+
+private fun Parameters.firstIgnoreCase(name: String): String? = entries()
+    .firstOrNull { [key, _] ->
+        key.equals(
+            other = name,
+            ignoreCase = true,
+        )
+    }
+    ?.value
+    ?.firstOrNull()
 
 /**
  * Answers 401 to requests under [build] without a token from signing in, and to all of them until the server has a
@@ -44,6 +69,15 @@ internal fun Route.signInRequired(
                     query = call.request.queryParameters,
                 )
                 if (core.isSignedIn(token)) return@onCall
+                if (
+                    hasActiveStreamAccess(
+                        path = call.request.path(),
+                        query = call.request.queryParameters,
+                        core = core,
+                    )
+                ) {
+                    return@onCall
+                }
                 val reason = if (token == null) "no token" else "a token from an old sign-in"
                 println("Jellyfin request refused, $reason: ${call.request.httpMethod.value} ${call.request.path()}")
                 call.respond(HttpStatusCode.Unauthorized)

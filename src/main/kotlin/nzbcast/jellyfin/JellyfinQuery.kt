@@ -23,6 +23,7 @@ internal object JellyfinQuery {
     const val MAX_WIDTH = "MaxWidth"
     const val FILL_WIDTH = "FillWidth"
     const val SIZE = "Size"
+    const val MEDIA_SOURCE_ID = "MediaSourceId"
     const val API_KEY = "api_key"
     const val API_KEY_ALT = "apikey"
 }

@@ -80,4 +80,49 @@ class SignInRequiredTest {
             ),
         )
     }
+
+    @Test
+    fun `active mediaSourceId allows video stream paths only while streaming`() {
+        val activeCore = FakeCore().apply { streaming = true }
+        val inactiveCore = FakeCore().apply { streaming = false }
+        val query = parametersOf(
+            name = "mediaSourceId",
+            value = "stream-123",
+        )
+        assertTrue(
+            hasActiveStreamAccess(
+                path = "/Videos/23000174-f800-0600-0200-000000000000/stream",
+                query = query,
+                core = activeCore,
+            ),
+        )
+        assertTrue(
+            hasActiveStreamAccess(
+                path = "/jellyfin/Videos/23000174-f800-0600-0200-000000000000/stream.mkv",
+                query = query,
+                core = activeCore,
+            ),
+        )
+        assertFalse(
+            hasActiveStreamAccess(
+                path = "/Videos/23000174-f800-0600-0200-000000000000/stream",
+                query = query,
+                core = inactiveCore,
+            ),
+        )
+        assertFalse(
+            hasActiveStreamAccess(
+                path = "/Videos/23000174-f800-0600-0200-000000000000/stream",
+                query = parametersOf(),
+                core = activeCore,
+            ),
+        )
+        assertFalse(
+            hasActiveStreamAccess(
+                path = "/Items/23000174-f800-0600-0200-000000000000/PlaybackInfo",
+                query = query,
+                core = activeCore,
+            ),
+        )
+    }
 }

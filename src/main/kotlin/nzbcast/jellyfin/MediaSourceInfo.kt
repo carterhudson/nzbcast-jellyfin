@@ -41,6 +41,7 @@ internal data class MediaSourceInfo(
 /** Maps probed release tracks and container metadata into a Jellyfin [MediaSourceInfo]. */
 internal fun ProbedMedia.toMediaSource(
     itemId: String,
+    sourceId: String = itemId,
     tracks: TrackChoice,
 ): MediaSourceInfo {
     val normalizedContainer = when {
@@ -49,7 +50,7 @@ internal fun ProbedMedia.toMediaSource(
         else -> container.substringBefore(',')
     }
     return MediaSourceInfo(
-        id = itemId,
+        id = sourceId,
         name = itemId,
         container = normalizedContainer,
         runTimeTicks = (durationSeconds * TICKS_PER_SECOND).toLong().takeIf { it > 0 },

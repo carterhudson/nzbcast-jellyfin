@@ -111,11 +111,20 @@ class JellyfinEnumsTest {
         val sourceJson = JellyfinJson.encodeToString(
             probed.toMediaSource(
                 itemId = "item-1",
+                sourceId = "stream-1",
                 tracks = TrackChoice(
                     audioIndex = 1,
                     subtitleIndex = 2,
                 ),
             ),
+        )
+        assertTrue(
+            actual = """"Id":"stream-1"""" in sourceJson,
+            message = sourceJson,
+        )
+        assertTrue(
+            actual = """"DirectStreamUrl":"/Videos/item-1/stream.mkv?static=true"""" in sourceJson,
+            message = sourceJson,
         )
         assertTrue(""""Protocol":"File"""" in sourceJson, sourceJson)
         assertTrue(""""Type":"Default"""" in sourceJson, sourceJson)
