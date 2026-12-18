@@ -9,7 +9,7 @@ installed: it has the server, it is not loaded by it.
 
 - `Main.kt`: `runNzbcast { core -> jellyfinApiRoutes(core) }`. The server (`nzbcast:server`, from the nzbcast-server
   repo) starts its web server on port 8700 with its own routes (`/stream`, `/settings`, `/logs`, `/health`), and
-  this repo adds Jellyfin's under `/jellyfin`.
+  this repo adds Jellyfin's at both `/` and `/jellyfin`.
 - The Jellyfin routes reach the server only through `NzbCore` (search, playback, progress, My List) and the
   `nzbcast.shared` models.
 - The server installs JSON content negotiation and WebSockets for the whole app; do not install them again here.
@@ -32,17 +32,19 @@ installed: it has the server, it is not loaded by it.
 
 ## Code (`src/main/kotlin/nzbcast/jellyfin`)
 
-- `JellyfinApiRoutes.kt`: mounts every route group under `/jellyfin`. A request no route answers is logged as
-  `Jellyfin API not answered: ...`, which is how the next piece to build is chosen.
-- `SystemRoutes`, `ClientRoutes`: server info, sign-in (any sign-in is accepted; NzbCast has no accounts), and the
-  calls a client makes that need only a fixed or empty answer.
+- `JellyfinApiRoutes.kt`: mounts every route group at both `/` and `/jellyfin`, fenced from server paths with
+  `JellyfinCors` and `SignInRequired`. A request no route answers is logged as `Jellyfin API not answered: ...`,
+  which is how the next piece to build is chosen.
+- `SystemRoutes`, `ClientRoutes`: server info, sign-in (any username signs in as the one user with the server's
+  password; refused until a password is set), and fixed/empty client endpoints.
 - `BrowseRoutes`: trending shows and movies as two libraries, search, seasons, episodes, similar titles, images.
 - `ContinueRoutes`: Resume and Next Up from the viewer's progress.
 - `UserDataRoutes`: favorites as My List, and played marks.
 - `PlaybackRoutes`, `PickedStreams`: PlaybackInfo picks a release, probes it and redirects playback to its stream.
   One release is held per title, so the probe, playback and seeks all hit the same one.
 - `SocketRoutes`: Jellyfin's live connection, answering keep-alives only.
-- `ItemRef`: the item id scheme (below). The DTO files (`BaseItemDto`, `UserDto`, ...) mirror Jellyfin's JSON.
+- `ItemRef`: the item id scheme (below). The sealed API models (`JellyfinItem`, `MediaStream`, `UserDto`, ...) mirror
+  Jellyfin's JSON format without flattening unrelated kinds.
 
 ## Item ids
 
@@ -64,6 +66,10 @@ git tag vX.Y.Z && git push origin vX.Y.Z  # GitHub release: archives, install.sh
 The build needs the server checked out beside this repo as `../nzbcast-server`: `settings.gradle.kts` includes it
 as a composite build and takes `nzbcast:server` from its `:server` project. A `usenet-kotlin` checkout beside
 them is used too, when present.
+
+## Architecture decisions
+
+Design reasoning lives in `docs/adr/`; read relevant ADRs before changing a design.
 
 ## Gotchas
 
