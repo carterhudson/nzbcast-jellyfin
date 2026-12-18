@@ -8,7 +8,7 @@ class SystemAndClientModelsTest {
     fun `system and client models serialize to expected Jellyfin JSON`() {
         val systemJson = JellyfinJson.encodeToString(SystemInfo(localAddress = "http://nzbcast.local"))
         assertTrue(""""LocalAddress":"http://nzbcast.local"""" in systemJson, systemJson)
-        assertTrue(""""Version":"10.10.7"""" in systemJson, systemJson)
+        assertTrue(""""Version":"12.0.0"""" in systemJson, systemJson)
         assertTrue(""""WebSocketPortNumber":8700""" in systemJson, systemJson)
         assertTrue(""""HasPendingRestart":false""" in systemJson, systemJson)
 
