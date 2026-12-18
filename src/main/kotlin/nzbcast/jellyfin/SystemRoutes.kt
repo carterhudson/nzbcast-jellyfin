@@ -6,8 +6,6 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
-import io.ktor.server.routing.get
-import io.ktor.server.routing.post
 import nzbcast.api.NzbCore
 
 /**
@@ -23,20 +21,22 @@ internal fun Route.systemRoutes(
         hasConfiguredPassword = true,
     )
 
-    get("/System/Info/Public") { call.respondJellyfin(PublicSystemInfo(localAddress = call.jellyfinAddress(basePath))) }
-    get("/System/Info") { call.respondJellyfin(SystemInfo(localAddress = call.jellyfinAddress(basePath))) }
-    get("/System/Endpoint") { call.respondJellyfin(EndpointInfo()) }
-    get("/System/Ping") { call.respondText("\"${JellyfinServer.PRODUCT_NAME}\"") }
-    get("/Sessions") { call.respondJellyfin(listOf(SessionInfoDto(id = call.deviceId()))) }
-    post("/Sessions/Logout") { call.respond(HttpStatusCode.NoContent) }
-    get("/Users/Public") { call.respondJellyfin(listOf(user())) }
-    post("/Users/AuthenticateByName") {
+    jellyfinGet("/System/Info/Public") {
+        call.respondJellyfin(PublicSystemInfo(localAddress = call.jellyfinAddress(basePath)))
+    }
+    jellyfinGet("/System/Info") { call.respondJellyfin(SystemInfo(localAddress = call.jellyfinAddress(basePath))) }
+    jellyfinGet("/System/Endpoint") { call.respondJellyfin(EndpointInfo()) }
+    jellyfinGet("/System/Ping") { call.respondText("\"${JellyfinServer.PRODUCT_NAME}\"") }
+    jellyfinGet("/Sessions") { call.respondJellyfin(listOf(SessionInfoDto(id = call.deviceId()))) }
+    jellyfinPost("/Sessions/Logout") { call.respond(HttpStatusCode.NoContent) }
+    jellyfinGet("/Users/Public") { call.respondJellyfin(listOf(user())) }
+    jellyfinPost("/Users/AuthenticateByName") {
         val password = call.receiveJellyfin<AuthenticateUserByName>().pw.orEmpty()
         val token = core.signIn(password)
         if (token == null) {
             // The length only, never the password, so a client sending something else shows in the log.
             println("Jellyfin sign-in refused: wrong password, ${password.length} characters")
-            return@post call.respond(HttpStatusCode.Unauthorized)
+            return@jellyfinPost call.respond(HttpStatusCode.Unauthorized)
         }
         call.respondJellyfin(
             AuthenticationResult(
@@ -46,8 +46,8 @@ internal fun Route.systemRoutes(
             ),
         )
     }
-    get("/Users/Me") { call.respondJellyfin(user()) }
-    get("/Users/{userId}") { call.respondJellyfin(user()) }
+    jellyfinGet("/Users/Me") { call.respondJellyfin(user()) }
+    jellyfinGet("/Users/{userId}") { call.respondJellyfin(user()) }
 }
 
 /** The address clients reach this API at, as they asked for it. */

@@ -3,7 +3,6 @@ package nzbcast.jellyfin
 import nzbcast.api.NzbCore
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.routing.Route
-import io.ktor.server.routing.get
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -29,9 +28,9 @@ internal fun Route.continueRoutes(
         return JellyfinItemPage(found.take(limit() ?: found.size))
     }
 
-    get("/UserItems/Resume") { call.respondJellyfin(call.nextUp(started = true)) }
-    get("/Users/{userId}/Items/Resume") { call.respondJellyfin(call.nextUp(started = true)) }
-    get("/Shows/NextUp") { call.respondJellyfin(call.nextUp(started = false)) }
+    jellyfinGet("/UserItems/Resume") { call.respondJellyfin(call.nextUp(started = true)) }
+    jellyfinGet("/Users/{userId}/Items/Resume") { call.respondJellyfin(call.nextUp(started = true)) }
+    jellyfinGet("/Shows/NextUp") { call.respondJellyfin(call.nextUp(started = false)) }
 }
 
 /**

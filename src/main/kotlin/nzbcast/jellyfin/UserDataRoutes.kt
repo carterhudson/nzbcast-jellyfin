@@ -5,9 +5,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
-import io.ktor.server.routing.delete
-import io.ktor.server.routing.get
-import io.ktor.server.routing.post
 import nzbcast.api.Outcome
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayTarget
@@ -96,7 +93,7 @@ internal fun Route.userDataRoutes(
     }
 
     for (path in listOf("/UserFavoriteItems/{itemId}", "/Users/{userId}/FavoriteItems/{itemId}")) {
-        post(path) {
+        jellyfinPost(path) {
             call.respondMarks { ref ->
                 setFavorite(
                     ref = ref,
@@ -104,7 +101,7 @@ internal fun Route.userDataRoutes(
                 )
             }
         }
-        delete(path) {
+        jellyfinDelete(path) {
             call.respondMarks { ref ->
                 setFavorite(
                     ref = ref,
@@ -114,7 +111,7 @@ internal fun Route.userDataRoutes(
         }
     }
     for (path in listOf("/UserPlayedItems/{itemId}", "/Users/{userId}/PlayedItems/{itemId}")) {
-        post(path) {
+        jellyfinPost(path) {
             call.respondMarks { ref ->
                 setPlayed(
                     ref = ref,
@@ -122,7 +119,7 @@ internal fun Route.userDataRoutes(
                 )
             }
         }
-        delete(path) {
+        jellyfinDelete(path) {
             call.respondMarks { ref ->
                 setPlayed(
                     ref = ref,
@@ -132,18 +129,18 @@ internal fun Route.userDataRoutes(
         }
     }
     for (path in listOf("/UserItems/{itemId}/UserData", "/Users/{userId}/Items/{itemId}/UserData")) {
-        get(path) {
+        jellyfinGet(path) {
             val ref = itemRef(call.parameters["itemId"].orEmpty())
-                ?: return@get call.respond(HttpStatusCode.NotFound)
+                ?: return@jellyfinGet call.respond(HttpStatusCode.NotFound)
             val marks = core.userData(
                 ref = ref,
                 images = images,
-            ) ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
+            ) ?: return@jellyfinGet call.respond(HttpStatusCode.ServiceUnavailable)
             call.respondJellyfin(marks)
         }
         // Jellyfin's general change. A position of zero with no other change is how clients drop an item from Resume:
         // here it hides the title from Continue watching, as the TV's remove does, until it is played again.
-        post(path) {
+        jellyfinPost(path) {
             val update = call.receiveJellyfin<UpdateUserItemDataDto>()
             call.respondMarks { ref ->
                 val [type, tmdbId] = titleOf(ref) ?: return@respondMarks true

@@ -11,18 +11,20 @@ import java.util.UUID
  * tells the client to ping every 60 seconds and answers each ping.
  */
 internal fun Route.socketRoutes() {
-    webSocket("/socket") {
-        send(
-            Frame.Text(
-                message(
-                    type = "ForceKeepAlive",
-                    data = "60",
+    jellyfinRoute("/socket") {
+        webSocket {
+            send(
+                Frame.Text(
+                    message(
+                        type = "ForceKeepAlive",
+                        data = "60",
+                    ),
                 ),
-            ),
-        )
-        for (frame in incoming) {
-            if (frame is Frame.Text && "\"KeepAlive\"" in frame.readText()) {
-                send(Frame.Text(message(type = "KeepAlive")))
+            )
+            for (frame in incoming) {
+                if (frame is Frame.Text && "\"KeepAlive\"" in frame.readText()) {
+                    send(Frame.Text(message(type = "KeepAlive")))
+                }
             }
         }
     }

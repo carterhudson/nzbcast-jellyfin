@@ -65,5 +65,5 @@ internal fun Route.jellyfinApiRoutes(core: NzbCore) {
     }
 
     mountJellyfin(basePath = "")
-    route("/jellyfin") { mountJellyfin(basePath = "/jellyfin") }
+    jellyfinRoute("/jellyfin") { mountJellyfin(basePath = "/jellyfin") }
 }
