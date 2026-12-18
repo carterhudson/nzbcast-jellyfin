@@ -1,7 +1,7 @@
 # NzbCast for Jellyfin
 
 The NzbCast server with Jellyfin's API, so Jellyfin apps can browse and play NzbCast. The goal is Jellyfin apps in
-general; today Swiftfin is the only one that works, and others are added as they are asked for. The README's support
+general; today Swiftfin and Findroid work, and others are added as they are asked for. The README's support
 list says what works; keep it current. This is the app that gets
 installed: it has the server, it is not loaded by it.
 

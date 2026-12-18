@@ -1,8 +1,8 @@
 # NzbCast for Jellyfin
 
 Stream movies and TV from Usenet in your Jellyfin apps, without downloading anything first. Today that means
-[Swiftfin](https://github.com/jellyfin/Swiftfin); other apps get added as people ask for them (see what works,
-below).
+[Swiftfin](https://github.com/jellyfin/Swiftfin) and [Findroid](https://github.com/jarnedemeulemeester/findroid);
+other apps get added as people ask for them (see what works, below).
 
 Here's the idea: you pick something, press play, and it plays. No download queue, no waiting on a whole file, no
 folder of media to manage. When you press play, NzbCast searches your indexers, ranks what it finds, and streams the
@@ -19,13 +19,14 @@ it, so a Jellyfin app works as the player. What you get:
 - Played marks, per episode or for a whole show
 - Your preferred audio language, when a release says which it has
 
-One thing to know up front: it isn't a Jellyfin server. It answers the part of Jellyfin's API that Swiftfin uses,
+One thing to know up front: it isn't a Jellyfin server. It answers the part of Jellyfin's API that supported apps use,
 at `http://<server>/jellyfin`, and nothing more. Nothing is stored for Jellyfin, either; item ids encode the TMDB id.
 
 ## What works
 
 - **Swiftfin on Apple TV.** It's the one I test with.
 - **Swiftfin on iPhone and iPad.** Should work, since it's the same app, but I test on Apple TV.
+- **Findroid on Android.** Tested on phone.
 
 ## What doesn't work (yet)
 
@@ -33,14 +34,14 @@ These are works in progress. None of them is there today.
 
 | App | Where it stands |
 |---|---|
-| Findroid, Streamyfin, Jellyfin Media Player | Untested. Their players handle most files, like Swiftfin's, so it should come down to the API calls each one makes. |
+| Streamyfin, Jellyfin Media Player | Untested. Their players handle most files, like Swiftfin's, so it should come down to the API calls each one makes. |
 | Jellyfin's web app, the official Android and Android TV apps, Roku and smart TV apps | These need the server to convert files their players can't handle, and the web app needs its own files served. |
 | Infuse | Fails to add the server and to open a series. |
 
 And some things a real Jellyfin server does that this doesn't, at least not yet:
 
 - **Transcoding.** Releases play as they are, usually MKV with HEVC video and surround audio, so the player has to
-  handle them. Swiftfin's does. Browsers don't, which is why the web app is out for now.
+  handle them. Swiftfin's and Findroid's do. Browsers don't, which is why the web app is out for now.
 - **Accounts.** Any name signs in, with the server's password, and everyone shares one watch history and one list.
 - **Local media.** Everything comes from Usenet, browsed through TMDB. Your own files, music, photos and live TV
   aren't part of it, and probably never will be; a real Jellyfin server already does that well.
