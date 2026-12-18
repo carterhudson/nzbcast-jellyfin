@@ -104,6 +104,8 @@ internal fun EpisodeSummary.toJellyfinItem(
             } else {
                 0
             },
+            // My List holds the show, so its episodes share its favorite.
+            isFavorite = show.inMyList,
         ),
         mediaSources = listOf(
             placeholderSource(

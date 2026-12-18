@@ -58,6 +58,8 @@ internal fun SeasonSummary.toJellyfinItem(
             key = id,
             played = episodeCount > 0 && watchedEpisodeCount >= episodeCount,
             unplayedItemCount = (episodeCount - watchedEpisodeCount).coerceAtLeast(0),
+            // My List holds the show, so its seasons share its favorite.
+            isFavorite = show.inMyList,
         ),
     )
 }

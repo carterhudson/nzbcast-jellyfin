@@ -3,6 +3,7 @@ package nzbcast.jellyfin
 import kotlinx.coroutines.runBlocking
 import nzbcast.shared.EpisodeSummary
 import nzbcast.shared.MediaType
+import nzbcast.shared.SeasonSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -54,6 +55,50 @@ class UserDataTest {
             images = images,
         )
         assertEquals(true, marks?.played)
+    }
+
+    @Test
+    fun `a season and an episode are favorites while their show is in My List`() = runBlocking {
+        core.addTitle(
+            type = MediaType.SHOW,
+            tmdbId = 1,
+            seasons = listOf(
+                SeasonSummary(
+                    number = 1,
+                    name = "Season 1",
+                    episodeCount = 1,
+                ),
+            ),
+            inMyList = true,
+        )
+        core.seasons[1 to 1] = listOf(
+            EpisodeSummary(
+                season = 1,
+                number = 1,
+                name = "Pilot",
+                overview = "",
+                stillUrl = null,
+                airDate = null,
+                runtimeMinutes = null,
+            ),
+        )
+        val seasonMarks = core.userData(
+            ref = ItemRef.Season(
+                tmdbId = 1,
+                season = 1,
+            ),
+            images = images,
+        )
+        val episodeMarks = core.userData(
+            ref = ItemRef.Episode(
+                tmdbId = 1,
+                season = 1,
+                episode = 1,
+            ),
+            images = images,
+        )
+        assertEquals(true, seasonMarks?.isFavorite)
+        assertEquals(true, episodeMarks?.isFavorite)
     }
 
     @Test

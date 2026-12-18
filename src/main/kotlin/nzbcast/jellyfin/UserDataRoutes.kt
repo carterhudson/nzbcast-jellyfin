@@ -12,19 +12,21 @@ import nzbcast.shared.SeriesWatchedChange
 import nzbcast.shared.WatchedChange
 
 /**
- * The viewer's marks, shared with the TV. A favorite is My List. Played marks a movie, episode, season or whole show
+ * The viewer's marks, shared with the TV. A favorite is My List; a season or episode stands for its show. Played marks a movie, episode, season or whole show
  * watched, as the TV's own buttons do, and unmarking clears it. Removing from Resume hides from Continue watching.
  */
 internal fun Route.userDataRoutes(
     core: NzbCore,
     images: ItemImages,
 ) {
-    /** False when TMDB cannot be reached for the title. Only shows and movies can be favorites. */
+    /**
+     * False when TMDB cannot be reached for the title. My List holds shows and movies, so a season or episode marks
+     * its show.
+     */
     suspend fun setFavorite(
         ref: ItemRef,
         favorite: Boolean,
     ): Boolean {
-        if (ref !is ItemRef.Series && ref !is ItemRef.Movie) return true
         val [type, tmdbId] = titleOf(ref) ?: return true
         if (!favorite) {
             core.removeFromMyList(
