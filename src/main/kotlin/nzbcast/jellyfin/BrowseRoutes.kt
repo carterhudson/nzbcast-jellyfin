@@ -509,4 +509,4 @@ internal suspend fun NzbCore.episodePage(
     )
 }
 
-private fun <T> Outcome<List<T>>.orEmpty(): List<T> = (this as? Outcome.Ok)?.value.orEmpty()
+internal fun <T> Outcome<List<T>>.orEmpty(): List<T> = (this as? Outcome.Ok)?.value.orEmpty()

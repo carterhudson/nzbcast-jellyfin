@@ -23,7 +23,9 @@ import nzbcast.shared.WatchedChange
 internal class FakeCore : NzbCore {
     val details = mutableMapOf<Pair<MediaType, Int>, TitleDetail>()
     val seasons = mutableMapOf<Pair<Int, Int>, List<EpisodeSummary>>()
+    val trendingByType = mutableMapOf<MediaType, List<TitleSummary>>()
     var started = listOf<TitleSummary>()
+    var saved = listOf<TitleSummary>()
     var streaming = true
 
     val detailCalls = mutableListOf<Pair<MediaType, Int>>()
@@ -37,6 +39,9 @@ internal class FakeCore : NzbCore {
         watched: Boolean = false,
         inMyList: Boolean = false,
         resume: ResumePoint? = null,
+        genres: List<String> = emptyList(),
+        backdropUrl: String? = null,
+        similar: List<TitleSummary> = emptyList(),
     ): TitleDetail {
         val detail = TitleDetail(
             summary = TitleSummary(
@@ -48,13 +53,14 @@ internal class FakeCore : NzbCore {
             ),
             overview = "",
             runtimeMinutes = 60,
-            genres = emptyList(),
-            backdropUrl = null,
+            genres = genres,
+            backdropUrl = backdropUrl,
             imdbId = null,
             ratings = Ratings(
                 rottenTomatoesPercent = null,
                 imdbRating = null,
             ),
+            similar = similar,
             seasons = seasons,
             watched = watched,
             inMyList = inMyList,
@@ -103,7 +109,8 @@ internal class FakeCore : NzbCore {
 
     override fun isStreaming(streamId: String): Boolean = streaming
 
-    override suspend fun trending(type: MediaType): Outcome<List<TitleSummary>> = Outcome.Ok(emptyList())
+    override suspend fun trending(type: MediaType): Outcome<List<TitleSummary>> =
+        Outcome.Ok(trendingByType[type].orEmpty())
 
     override suspend fun search(query: String): Outcome<List<TitleSummary>> = Outcome.Ok(emptyList())
 
@@ -118,7 +125,7 @@ internal class FakeCore : NzbCore {
         tmdbId: Int,
     ) = Unit
 
-    override suspend fun myList(): List<TitleSummary> = emptyList()
+    override suspend fun myList(): List<TitleSummary> = saved
 
     override suspend fun addToMyList(title: TitleSummary) = Unit
 

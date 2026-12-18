@@ -45,6 +45,10 @@ internal fun Route.jellyfinApiRoutes(core: NzbCore) {
                     core = core,
                     images = images,
                 )
+                suggestionsRoutes(
+                    core = core,
+                    images = images,
+                )
                 userDataRoutes(
                     core = core,
                     images = images,
