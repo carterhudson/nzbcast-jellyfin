@@ -9,7 +9,7 @@ User=nzbcast
 # reads itself; the library in /var/lib/nzbcast.
 Environment=XDG_CONFIG_HOME=/etc NZBCAST_DATA_DIR=/var/lib/nzbcast
 ExecStart=/opt/nzbcast/server/bin/server
-# Saving settings exits the server; this starts it again with the new values.
+# Restarts the server if it crashes; saving settings reloads in place.
 Restart=always
 RestartSec=3
 # The server writes only its settings and its library; the rest of the system is read-only to it.
